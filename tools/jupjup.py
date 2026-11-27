@@ -272,51 +272,199 @@ def raster_from(a, cands):
         return None
 
 
-def adaptive_from(a, res, cands, package):
-    """adaptive-icon xml의 배경·전경이 그림이나 색이면 합쳐서 보이는 영역만 잘라낸다."""
-    from PIL import Image
+def local(tag) -> str:
+    return str(tag).split('}')[-1]
+
+
+def argb(v: str):
+    """'#AARRGGBB' / '#RRGGBB' → (r, g, b, a)."""
+    c = v.lstrip('#')
+    if len(c) in (3, 4):
+        c = ''.join(ch * 2 for ch in c)
+    if len(c) == 6:
+        c = 'ff' + c
+    return int(c[2:4], 16), int(c[4:6], 16), int(c[6:8], 16), int(c[0:2], 16)
+
+
+def xml_root(a, path):
     from androguard.core.axml import AXMLPrinter
-    xml_path = next((v for _, v in cands if isinstance(v, str) and v.endswith('.xml')), None)
-    if not xml_path:
-        return None
     try:
-        root = AXMLPrinter(a.get_file(xml_path)).get_xml_obj()
+        return AXMLPrinter(a.get_file(path)).get_xml_obj()
     except Exception:
         return None
-    if root is None or not str(root.tag).endswith('adaptive-icon'):
+
+
+def resolve_value(res, package, v):
+    """참조(@7F..)를 따라가서 색 문자열이나 xml 경로를 돌려준다."""
+    if isinstance(v, str) and v.startswith('@'):
+        for _, val in res_candidates(res, v, package):
+            if isinstance(val, str):
+                return val
         return None
-    size = 432
-    layers = {}
-    for el in root:
-        tag = str(el.tag).split('}')[-1]
-        if tag not in ('background', 'foreground'):
-            continue
-        ref = el.get(NS + 'drawable') or ''
-        sub = res_candidates(res, ref, package)
-        img = raster_from(a, sub)
-        if img is not None:
-            layers[tag] = img.resize((size, size), Image.LANCZOS)
-            continue
-        color = next((v for _, v in sub if isinstance(v, str) and re.fullmatch(r'#[0-9a-fA-F]{6,8}', v)), None)
-        if color:
-            c = color[1:]
-            argb = c if len(c) == 8 else 'ff' + c
-            layers[tag] = Image.new('RGBA', (size, size), tuple(int(argb[i:i + 2], 16) for i in (2, 4, 6, 0)))
-    if 'foreground' not in layers:
+    return v
+
+
+def vector_svg(a, res, package, root) -> str | None:
+    """안드로이드 벡터 드로어블을 SVG로 바꾼다."""
+    defs, n = [], [0]
+
+    def attr(el, k, d=None):
+        return el.get(NS + k, d)
+
+    def num(v, d=0.0):
+        try:
+            return float(re.sub(r'[a-z%]+$', '', str(v)))
+        except (TypeError, ValueError):
+            return d
+
+    def paint(v, alpha):
+        v = resolve_value(res, package, v)
+        if not v:
+            return None
+        if re.fullmatch(r'#[0-9a-fA-F]{3,8}', v):
+            r, g, b, al = argb(v)
+            return f'rgb({r},{g},{b})', al / 255 * alpha
+        if v.endswith('.xml'):
+            g = xml_root(a, v)
+            if g is not None and local(g.tag) == 'selector':
+                item = next(iter(g), None)
+                return paint(item.get(NS + 'color') if item is not None else None, alpha)
+            if g is None or local(g.tag) != 'gradient':
+                return None
+            n[0] += 1
+            gid = f'g{n[0]}'
+            stops = []
+            items = [it for it in g if local(it.tag) == 'item']
+            if items:
+                for it in items:
+                    r, gg, b, al = argb(resolve_value(res, package, it.get(NS + 'color')) or '#000')
+                    stops.append((num(it.get(NS + 'offset')), r, gg, b, al))
+            else:
+                cols = [(0, attr(g, 'startColor')), (0.5, attr(g, 'centerColor')), (1, attr(g, 'endColor'))]
+                for off, cv in cols:
+                    cv = resolve_value(res, package, cv)
+                    if cv:
+                        r, gg, b, al = argb(cv)
+                        stops.append((off, r, gg, b, al))
+            st = ''.join(f'<stop offset="{o}" stop-color="rgb({r},{gg},{b})" stop-opacity="{al / 255:.3f}"/>' for o, r, gg, b, al in stops)
+            if str(attr(g, 'type', '0')) in ('1', 'radial'):
+                defs.append(f'<radialGradient id="{gid}" gradientUnits="userSpaceOnUse" cx="{num(attr(g, "centerX"))}" cy="{num(attr(g, "centerY"))}" r="{num(attr(g, "gradientRadius"), 1)}">{st}</radialGradient>')
+            else:
+                defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="{num(attr(g, "startX"))}" y1="{num(attr(g, "startY"))}" x2="{num(attr(g, "endX"))}" y2="{num(attr(g, "endY"))}">{st}</linearGradient>')
+            return f'url(#{gid})', alpha
         return None
-    canvas = layers.get('background') or Image.new('RGBA', (size, size), (255, 255, 255, 255))
-    canvas = canvas.copy()
-    canvas.alpha_composite(layers['foreground'])
-    m = size * 18 // 108
-    return canvas.crop((m, m, size - m, size - m))
+
+    caps = {'0': 'butt', '1': 'round', '2': 'square'}
+    joins = {'0': 'miter', '1': 'round', '2': 'bevel'}
+
+    def walk(children):
+        out = []
+        kids = list(children)
+        for i, el in enumerate(kids):
+            t = local(el.tag)
+            if t == 'path':
+                d = attr(el, 'pathData')
+                if not d:
+                    continue
+                s = f'<path d="{d}"'
+                f = paint(attr(el, 'fillColor'), num(attr(el, 'fillAlpha', 1), 1))
+                s += f' fill="{f[0]}" fill-opacity="{f[1]:.3f}"' if f else ' fill="none"'
+                if str(attr(el, 'fillType', '0')) in ('1', 'evenOdd'):
+                    s += ' fill-rule="evenodd"'
+                st = paint(attr(el, 'strokeColor'), num(attr(el, 'strokeAlpha', 1), 1))
+                if st and num(attr(el, 'strokeWidth')) > 0:
+                    s += (f' stroke="{st[0]}" stroke-opacity="{st[1]:.3f}" stroke-width="{num(attr(el, "strokeWidth"))}"'
+                          f' stroke-linecap="{caps.get(str(attr(el, "strokeLineCap", "0")), "butt")}"'
+                          f' stroke-linejoin="{joins.get(str(attr(el, "strokeLineJoin", "0")), "miter")}"')
+                out.append(s + '/>')
+            elif t == 'group':
+                px, py = num(attr(el, 'pivotX')), num(attr(el, 'pivotY'))
+                tr = (f'translate({num(attr(el, "translateX")) + px} {num(attr(el, "translateY")) + py}) '
+                      f'rotate({num(attr(el, "rotation"))}) scale({num(attr(el, "scaleX", 1), 1)} {num(attr(el, "scaleY", 1), 1)}) '
+                      f'translate({-px} {-py})')
+                out.append(f'<g transform="{tr}">{walk(el)}</g>')
+            elif t == 'clip-path':
+                n[0] += 1
+                defs.append(f'<clipPath id="c{n[0]}"><path d="{attr(el, "pathData", "")}"/></clipPath>')
+                out.append(f'<g clip-path="url(#c{n[0]})">{walk(kids[i + 1:])}</g>')
+                break
+        return ''.join(out)
+
+    vw, vh = num(attr(root, 'viewportWidth', 24), 24), num(attr(root, 'viewportHeight', 24), 24)
+    body = walk(root)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {vw} {vh}" preserveAspectRatio="none">'
+            f'<defs>{"".join(defs)}</defs><g opacity="{num(attr(root, "alpha", 1), 1)}">{body}</g></svg>')
+
+
+def render_drawable(a, res, package, ref, size, depth=0, trim=False):
+    """드로어블 참조를 size×size 그림으로 그린다 (그림·색·벡터·shape·inset·adaptive-icon)."""
+    from PIL import Image
+    if depth > 5 or not ref:
+        return None
+    cands = res_candidates(res, ref, package) if str(ref).startswith('@') else [(None, ref)]
+    for _, v in cands:
+        if isinstance(v, str) and re.fullmatch(r'#[0-9a-fA-F]{3,8}', v):
+            return Image.new('RGBA', (size, size), argb(v))
+    xml_path = next((v for _, v in cands if isinstance(v, str) and v.endswith('.xml')), None)
+    if xml_path:
+        root = xml_root(a, xml_path)
+        t = local(root.tag) if root is not None else ''
+        if t == 'adaptive-icon':
+            big = size * 108 // 72
+            layers = {local(el.tag): el.get(NS + 'drawable') for el in root}
+            canvas = render_drawable(a, res, package, layers.get('background'), big, depth + 1) or Image.new('RGBA', (big, big), (255, 255, 255, 255))
+            canvas = canvas.convert('RGBA').resize((big, big))
+            fg = render_drawable(a, res, package, layers.get('foreground'), big, depth + 1)
+            if fg is None:
+                return None
+            canvas.alpha_composite(fg.convert('RGBA').resize((big, big)))
+            m = (big - size) // 2
+            return canvas.crop((m, m, m + size, m + size))
+        if t == 'vector':
+            svg = vector_svg(a, res, package, root)
+            try:
+                import cairosvg
+                png = cairosvg.svg2png(bytestring=svg.encode(), output_width=size, output_height=size)
+                return Image.open(io.BytesIO(png)).convert('RGBA')
+            except Exception:
+                return None
+        if t == 'shape':
+            solid = next((el for el in root if local(el.tag) == 'solid'), None)
+            col = resolve_value(res, package, solid.get(NS + 'color')) if solid is not None else None
+            return Image.new('RGBA', (size, size), argb(col)) if col and col.startswith('#') else None
+        if t in ('inset', 'bitmap'):
+            inner = render_drawable(a, res, package, root.get(NS + 'drawable') or root.get(NS + 'src'), size, depth + 1)
+            if inner is None or t == 'bitmap':
+                return inner
+            frac = str(root.get(NS + 'inset', '0'))
+            pct = float(re.sub(r'[^0-9.]', '', frac) or 0) / (100 if '%' in frac else size)
+            inner_size = max(1, int(size * (1 - 2 * min(pct, 0.45))))
+            canvas = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+            canvas.alpha_composite(inner.resize((inner_size, inner_size)), ((size - inner_size) // 2, (size - inner_size) // 2))
+            return canvas
+        if t == 'layer-list':
+            canvas = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+            for it in root:
+                im = render_drawable(a, res, package, it.get(NS + 'drawable'), size, depth + 1)
+                if im is not None:
+                    canvas.alpha_composite(im.convert('RGBA').resize((size, size)))
+            return canvas
+    img = raster_from(a, cands)
+    if img is None:
+        return None
+    return (square(img) if trim else img.convert('RGBA')).resize((size, size))
 
 
 def apk_icon(a, package):
     res = a.get_android_resources()
     ref = a.get_attribute_value('application', 'icon') or ''
-    cands = res_candidates(res, ref, package)
-    img = adaptive_from(a, res, cands, package) if cands else None
+    img = None
+    try:
+        img = render_drawable(a, res, package, ref, 288, trim=True)
+    except Exception:
+        img = None
     if img is None:
+        cands = res_candidates(res, ref, package)
         img = raster_from(a, cands)
         if img is not None:
             img = square(img)
