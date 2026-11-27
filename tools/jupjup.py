@@ -722,6 +722,28 @@ def cmd_rotate(args):
     print('예전 링크는 이제 안 열려요. 계속 쓸 친구한테 새 링크를 보내 주세요.')
 
 
+def cmd_store(args):
+    """다운로드 알림(ntfy 주제)과 횟수(abacus 이름공간) 설정."""
+    secret = get_secret(args)
+    aes = derive(secret)
+    cat = load_cat(aes)
+    st = cat['store']
+    for key, val in (('ntfy', args.ntfy), ('stats', args.stats)):
+        if val is None:
+            continue
+        if val == 'off':
+            st.pop(key, None)
+        elif val == 'auto':
+            st[key] = 'jupjup-' + secrets.token_hex(6)
+        elif re.fullmatch(r'[A-Za-z0-9_-]{3,64}', val):
+            st[key] = val
+        else:
+            sys.exit(f'{key} 값은 영문·숫자·-·_ 3~64자여야 해요.')
+    save_cat(aes, cat, secret)
+    print('알림 주제(ntfy):', st.get('ntfy', '없음'))
+    print('횟수 이름공간(abacus):', st.get('stats', '없음'))
+
+
 def cmd_check(args):
     secret = get_secret(args)
     aes = derive(secret)
@@ -791,6 +813,11 @@ def main():
 
     p = sub.add_parser('rotate', parents=[common], help='링크 바꾸기 (예전 링크 막기)')
     p.set_defaults(fn=cmd_rotate)
+
+    p = sub.add_parser('store', parents=[common], help='다운로드 알림·횟수 설정 (auto, off, 직접 이름)')
+    p.add_argument('--ntfy', help='ntfy.sh 알림 주제')
+    p.add_argument('--stats', help='abacus 횟수 이름공간')
+    p.set_defaults(fn=cmd_store)
 
     p = sub.add_parser('check', parents=[common], help='파일이 다 멀쩡한지 확인')
     p.add_argument('--clean', action='store_true', help='안 쓰는 파일 지우기')

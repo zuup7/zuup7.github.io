@@ -145,6 +145,15 @@ details>summary::-webkit-details-marker{display:none}
 .qa summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 4px;font-weight:650}
 .qa p{margin:0 4px 16px;color:var(--ink2);font-size:14.5px}
 
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;font-weight:650;cursor:pointer}
+.switch input{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:48px;height:28px;margin:0;border-radius:14px;background:var(--line);transition:background .2s;cursor:pointer}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.switch input:checked{background:var(--brand)}
+.switch input:checked::after{transform:translateX(20px)}
+.cnt-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.cnt-row img{width:32px;height:32px;border-radius:22%}
+.cnt-row span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cnt-row b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .sheet-wrap .scrim{position:fixed;inset:0;z-index:30;background:var(--scrim);opacity:0;transition:opacity .22s}
 .sheet{position:fixed;left:50%;bottom:0;z-index:31;width:100%;max-width:var(--maxw);max-height:88vh;overflow-y:auto;padding:10px 20px 24px;border-radius:22px 22px 0 0;background:var(--card);transform:translate(-50%,100%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 .sheet-wrap.open .scrim{opacity:1}
@@ -219,6 +228,40 @@ const ls = {
   del: k => { try { localStorage.removeItem(k); } catch {} }
 };
 const savedTab = () => ls.get('jj.tab') === 'app' ? 'app' : 'game';
+
+/* 받은 횟수(abacus)와 만든 사람 알림(ntfy). 둘 다 실패해도 스토어는 그대로 돈다. */
+const COUNTS = {};
+const ME = () => ls.get('jj.me') === '1';
+const statsNs = () => { const v = CAT && CAT.store && CAT.store.stats; return typeof v === 'string' && /^[\w-]{3,64}$/.test(v) ? v : ''; };
+const ntfyTopic = () => { const v = CAT && CAT.store && CAT.store.ntfy; return typeof v === 'string' && /^[\w-]{3,64}$/.test(v) ? v : ''; };
+async function countOf(id, hit) {
+  const ns = statsNs();
+  if (!ns || !/^[\w-]{3,64}$/.test(id)) return null;
+  try {
+    const r = await fetch(`https://abacus.jasoncameron.dev/${hit ? 'hit' : 'get'}/${ns}/${id}`, {cache: 'no-store'});
+    if (r.status === 404) return 0;
+    if (!r.ok) return null;
+    const j = await r.json();
+    return typeof j.value === 'number' ? j.value : null;
+  } catch { return null; }
+}
+function paintCount(a) {
+  const el = document.getElementById('cnt');
+  if (el && VIEW === 'app:' + a.id && typeof COUNTS[a.id] === 'number') el.textContent = COUNTS[a.id].toLocaleString('ko-KR') + '회';
+}
+function track(a, kind) {
+  if (ME()) return;
+  const k = 'jj.got.' + a.id, v = String(a.version || '1');
+  if (ls.get(k) === v) return;
+  ls.set(k, v);
+  countOf(a.id, true).then(n => { if (n !== null) { COUNTS[a.id] = n; paintCount(a); } });
+  const topic = ntfyTopic();
+  if (!topic) return;
+  const dev = isIOS ? '아이폰' : isAndroid ? '안드로이드' : '컴퓨터';
+  const msg = `${a.name} ${kind === 'play' ? '플레이' : '다운로드'} (${a.version || ''}, ${dev})`;
+  const url = `https://ntfy.sh/${topic}?title=${encodeURIComponent('줍줍스토어')}&tags=${kind === 'play' ? 'video_game' : 'inbox_tray'}`;
+  try { if (!(navigator.sendBeacon && navigator.sendBeacon(url, msg))) fetch(url, {method: 'POST', mode: 'no-cors', body: msg, keepalive: true}).catch(() => {}); } catch {}
+}
 
 /* 잠금 풀기: 링크 # 뒤의 22글자가 키. 서버로는 안 넘어간다. */
 function unb64u(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
@@ -323,7 +366,24 @@ function viewHelp() {
 <li>설치가 막혔다는 창이 뜨면 <b>설정</b>에 들어가서 <b>이 출처 허용</b>을 켜요. 처음 한 번만 하면 돼요.</li>
 <li><b>설치</b>를 누르면 끝이에요.</li></ol>
 <h2 class="sec">이럴 땐 이렇게</h2><div class="qa">${qa.map(([q, a]) => `<details><summary>${q}${ic('down')}</summary><p>${a}</p></details>`).join('')}</div>
-<p class="foot">이 링크가 있어야 들어올 수 있어요. 믿을 만한 친구한테만 보내 주세요.</p>`;
+${statsNs() || ntfyTopic() ? `<h2 class="sec">만든 사람용</h2><div class="pad">
+<label class="switch"><span>이 폰은 만든 사람 폰이에요</span><input type="checkbox" id="me"${ME() ? ' checked' : ''}></label>
+<p class="meta" style="white-space:normal">켜 두면 이 폰에서 받은 건 횟수와 알림에서 빠지고, 아래에 앱마다 받은 횟수가 나와요.</p>
+<div id="counts"></div></div>` : ''}
+<p class="foot">이 링크가 있어야 들어올 수 있어요. 믿을 만한 친구한테만 보내 주세요.${statsNs() || ntfyTopic() ? '<br>받거나 플레이하면 횟수가 세지고 만든 사람에게 알림이 가요. 누가 받았는지는 남지 않아요.' : ''}</p>`;
+}
+async function paintCounts() {
+  const box = document.getElementById('counts');
+  if (!box) return;
+  if (!ME() || !statsNs()) { box.innerHTML = ''; return; }
+  box.innerHTML = '<p class="meta">불러오는 중…</p>';
+  const list = CAT.apps.filter(hasFile);
+  const vals = await Promise.all(list.map(a => countOf(a.id)));
+  if (!document.getElementById('counts')) return;
+  if (vals.every(v => v === null)) { box.innerHTML = '<p class="meta" style="white-space:normal">지금은 횟수를 못 불러왔어요. 잠시 뒤에 다시 열어 보세요.</p>'; return; }
+  const rows = list.map((a, i) => [a, vals[i]]).sort((x, y) => (y[1] || 0) - (x[1] || 0));
+  const total = vals.reduce((s, v) => s + (v || 0), 0);
+  box.innerHTML = `<p class="meta">전부 합쳐 ${total.toLocaleString('ko-KR')}회</p>` + rows.map(([a, v]) => `<div class="cnt-row"><img src="${iconOf(a)}" alt=""><span>${esc(a.name)}</span><b>${v === null ? '–' : v.toLocaleString('ko-KR') + '회'}</b></div>`).join('');
 }
 function viewApp(a) {
   const w = word(a), stats = [];
@@ -331,7 +391,8 @@ function viewApp(a) {
   if (hasFile(a) && !isWeb(a)) stats.push([mb(a.size), '크기']);
   if (isWeb(a)) stats.push(['브라우저', '바로 실행']);
   else if (SDK[a.minSdk]) stats.push([SDK[a.minSdk] + ' 이상', '안드로이드']);
-  if (hasFile(a) && day(a.updated)) stats.push([day(a.updated), '업데이트']);
+  if (hasFile(a) && day(a.updated) && !statsNs()) stats.push([day(a.updated), '업데이트']);
+  if (hasFile(a) && statsNs()) stats.splice(1, 0, [`<span id="cnt">${typeof COUNTS[a.id] === 'number' ? COUNTS[a.id].toLocaleString('ko-KR') + '회' : '–'}</span>`, isWeb(a) ? '플레이' : '다운로드']);
   const shots = (Array.isArray(a.shots) ? a.shots : []).map((s, i) => `<div class="shot" style="aspect-ratio:${+s.w || 9}/${+s.h || 19.5}"><img data-shot="${i}" alt="" hidden></div>`).join('');
   const li = list => (Array.isArray(list) ? list : []).map(c => `<li>${esc(c)}</li>`).join('');
   const history = Array.isArray(a.history) ? a.history : [];
@@ -382,6 +443,7 @@ async function startDl(a) {
     DL = {id: a.id, busy: false, url: URL.createObjectURL(blob), name: a.file.name || a.id + '.apk', need: performance.now() - t0 > 4500};
     paintAct(a);
     if (!DL.need) saveDl();
+    track(a, 'dl');
     openSheet('done', a.id);
   } catch (e) {
     DL = null; paintAct(a);
@@ -452,6 +514,7 @@ async function openPlayer(a) {
     const f = document.createElement('iframe');
     f.src = PLAYER.url; f.allow = 'fullscreen; autoplay'; f.title = a.name;
     el.querySelector('.wait').replaceWith(f);
+    track(a, 'play');
   } catch { const wt = el.querySelector('.wait'); if (wt) wt.textContent = '불러오지 못했어요. 나갔다가 다시 들어와 주세요.'; }
 }
 function closePlayer() { if (!PLAYER) return; PLAYER.el.remove(); if (PLAYER.url) URL.revokeObjectURL(PLAYER.url); PLAYER = null; document.body.style.overflow = ''; }
@@ -512,12 +575,18 @@ function render(key, st) {
     app.innerHTML = top(a.name) + `<main class="page detail">${viewApp(a)}</main>`;
     document.body.classList.remove('has-nav');
     loadShots(a);
+    if (hasFile(a) && statsNs()) countOf(a.id).then(n => { if (n !== null) { COUNTS[a.id] = n; paintCount(a); } });
   } else {
     const t = ['game', 'app', 'search', 'help'].includes(st.tab) ? st.tab : 'game';
     if (t === 'game' || t === 'app') ls.set('jj.tab', t);
     app.innerHTML = top() + `<main class="page">${t === 'search' ? viewSearch() : t === 'help' ? viewHelp() : viewList(t)}</main>` + nav(t);
     document.body.classList.add('has-nav');
     if (t === 'search') { const q = document.getElementById('q'); q.addEventListener('input', () => runSearch(q.value)); runSearch(''); }
+    if (t === 'help') {
+      const me = document.getElementById('me');
+      if (me) me.addEventListener('change', () => { if (me.checked) ls.set('jj.me', '1'); else ls.del('jj.me'); toast(me.checked ? '이 폰에서 받은 건 이제 안 세요' : '이 폰에서 받은 것도 세요'); paintCounts(); });
+      paintCounts();
+    }
   }
   scrollTo(0, SCROLL[key] || 0);
   lift();
