@@ -1,0 +1,52 @@
+# 줍줍스토어
+
+zuup7이 만든 APK와 웹 게임을, 링크를 받은 사람만 받을 수 있게 올려 두는 GitHub Pages 사이트.
+
+## 구조
+
+- `index.html`: 스토어 화면 전부(목록, 상세, 다운로드, 웹 게임 실행, 공유 QR, 도움말). 빌드 과정 없음.
+- `d/`: 암호화된 데이터. `c.bin`이 목록(카탈로그)이고, 나머지는 APK·HTML·스크린샷 조각이다.
+- `tools/jupjup.py`: 올리기, 소개 고치기, 링크 바꾸기 도구.
+- 키는 스토어 링크의 `#` 뒤 22글자다. 사용자가 링크를 주면 `--link`로 넘긴다. 한 번 넘기면 `.jupjup-key`에 저장되고 깃에는 안 올라간다.
+- 브라우저는 링크 속 키로 `d/` 파일을 풀어서 보여 준다(AES-GCM, 키는 HKDF로 만든다). 키 없이 들어오면 잠금 화면만 보인다.
+
+## 꼭 지킬 것
+
+- 이 저장소는 공개다. 앱 이름, 소개, APK 원본, 키, 스토어 링크를 평문으로 커밋하지 않는다. 커밋 메시지에도 앱 이름을 쓰지 않는다(예: `스토어 업데이트`).
+- APK·HTML 원본은 `incoming/`에 두고 작업한다(깃에서 무시됨).
+- 올린 뒤에는 `check`로 확인하고 커밋·푸시한다. 1~2분 뒤 사이트에 반영된다.
+
+## 자주 하는 일
+
+필요한 패키지: `pip install cryptography androguard qrcode pillow`
+
+```sh
+# 새 버전 올리기 (바뀐 점은 | 로 구분)
+python3 tools/jupjup.py upload <id> incoming/app.apk --changes "바뀐 점|또 바뀐 점" --link "<스토어 링크>"
+
+# 새 앱 추가: 항목을 만들고 파일 올리기
+python3 tools/jupjup.py set <id> --name "이름" --kind game --summary "한 줄 소개" --desc "자세한 소개" --tags "태그1,태그2"
+python3 tools/jupjup.py upload <id> incoming/app.apk
+
+# 웹 게임은 HTML 한 파일로 올린다 (바로 플레이 버튼이 생김)
+python3 tools/jupjup.py upload <id> incoming/game.html
+
+python3 tools/jupjup.py set <id> --summary "새 소개"        # 소개 고치기
+python3 tools/jupjup.py set <id> --shot a.png --shot b.png  # 스크린샷 바꾸기
+python3 tools/jupjup.py set <id> --icon icon.png            # 아이콘 직접 지정
+python3 tools/jupjup.py set <id> --before <다른 id>         # 순서 옮기기
+python3 tools/jupjup.py list                                # 목록과 링크 보기
+python3 tools/jupjup.py remove <id>                         # 지우기
+python3 tools/jupjup.py check --clean                       # 파일 확인, 안 쓰는 조각 지우기
+```
+
+## 링크 바꾸기 (예전 링크 막기)
+
+`python3 tools/jupjup.py rotate`를 하면 새 링크가 나오고 예전 링크는 잠금 화면만 보인다. 예전 데이터가 깃 히스토리에 남아 있으면 예전 키로 옛 버전을 풀 수 있으니, 사용자에게 확인받은 뒤 히스토리를 한 커밋으로 정리해서 강제 푸시한다. 새 링크는 사용자에게만 알려 준다.
+
+## 올릴 때 나오는 경고
+
+- 서명이 이전 버전과 다름: 친구들이 기존 앱을 지우고 다시 깔아야 한다. 가능하면 예전과 같은 키스토어로 다시 빌드한다.
+- 버전 코드가 낮아짐: 덮어쓰기 설치가 안 된다. versionCode를 올려서 다시 빌드한다.
+- 패키지 이름이 겹침: 두 앱이 서로를 지운다. applicationId를 바꿔서 다시 빌드한다.
+- 디버그 키 서명: 다음 업데이트도 같은 키로 서명해야 덮어쓰기 설치가 된다. 앱 저장소에 키스토어를 고정해 두는 걸 권한다.

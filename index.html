@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121315" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="줍줍스토어">
+<meta property="og:description" content="초대받은 사람만 들어오는 앱 가게">
+<meta property="og:image" content="https://zuup7.github.io/og.png">
+<title>줍줍스토어</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* 줍줍스토어: 플레이스토어 앱 화면 구성을 따른 초대 전용 앱 가게. 목록과 파일은 링크 속 키로만 풀린다. */
+:root{color-scheme:light dark;
+--bg:#fff;--bg2:#f3f4f6;--ink:#17191c;--ink2:#474d55;--sub:#7b828b;--line:#e8eaed;--card:#fff;
+--brand:#ef5420;--brand2:#d8461a;--soft:#fff0e9;--soft-ink:#c03d0c;--scrim:rgba(0,0,0,.45);
+--nav:64px;--maxw:680px}
+@media (prefers-color-scheme:dark){:root{
+--bg:#121315;--bg2:#1c1e21;--ink:#eceef1;--ink2:#c5cad0;--sub:#959ca5;--line:#2b2e33;--card:#1d1f23;
+--brand:#ff6633;--brand2:#ff7c50;--soft:#36211a;--soft-ink:#ff9d78;--scrim:rgba(0,0,0,.62)}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit}
+img{display:block}[hidden]{display:none!important}
+svg{fill:currentColor}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:10px}
+#app{max-width:var(--maxw);margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--bg)}
+@media (min-width:720px){html,body{background:var(--bg2)}#app{box-shadow:0 0 0 1px var(--line)}}
+
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:4px;height:56px;padding:0 6px 0 16px;background:var(--bg);transition:box-shadow .2s}
+.top.sub{padding-left:4px}
+.top.lift{box-shadow:0 1px 0 var(--line)}
+.brand{flex:1;display:flex;align-items:center;gap:9px;font-size:19px;font-weight:800;letter-spacing:-.03em}
+.mark{width:28px;height:28px;flex:none}
+.top h1{flex:1;margin:0 4px;font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .2s}
+.top.lift h1{opacity:1}
+.ibtn{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%}
+.ibtn:active{background:var(--bg2)}
+.ibtn svg{width:24px;height:24px}
+.page{padding-bottom:calc(var(--nav) + 28px)}
+.page.detail{padding-bottom:40px}
+
+.sec{display:flex;align-items:baseline;gap:6px;margin:24px 16px 10px;font-size:19px;font-weight:750;letter-spacing:-.025em}
+.sec small{font-size:14px;font-weight:600;color:var(--sub)}
+.rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:16px;padding:2px 16px 8px;scrollbar-width:none;overscroll-behavior-x:contain}
+.rail::-webkit-scrollbar{display:none}
+.rail>*{flex:none;scroll-snap-align:start}
+.feat{width:min(78vw,300px)}
+.feat-art{position:relative;display:grid;place-items:center;height:160px;border-radius:18px;overflow:hidden;background:var(--c)}
+.feat-art .blur{position:absolute;inset:-35%;width:170%;height:170%;object-fit:cover;filter:blur(26px) saturate(1.5);opacity:.6}
+.feat-art .big{position:relative;width:84px;height:84px;border-radius:22%;box-shadow:0 10px 28px rgba(0,0,0,.28)}
+.feat:active .feat-art{filter:brightness(.94)}
+.feat-cap{display:flex;align-items:center;gap:10px;padding:10px 2px 0}
+.ic{width:56px;height:56px;flex:none;border-radius:22%;object-fit:cover;background:var(--bg2);box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+.ic.sm{width:40px;height:40px}
+.t2{display:flex;flex-direction:column;flex:1;min-width:0}
+.t2 b{font-size:15.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.one{font-size:13.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list{display:flex;flex-direction:column;padding:0 8px}
+.row{display:flex;align-items:center;gap:14px;width:100%;padding:10px 8px;border-radius:14px}
+.row:active{background:var(--bg2)}
+.chip{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--soft);color:var(--soft-ink);font-size:11.5px;font-weight:700;vertical-align:2px}
+.note{display:flex;gap:10px;margin:12px 16px 0;padding:12px 14px;border-radius:14px;background:var(--bg2);font-size:13.5px;color:var(--ink2)}
+.note svg{width:20px;height:20px;flex:none;color:var(--sub);margin-top:1px}
+.note b{color:var(--ink)}
+.link{color:var(--brand);font-weight:650}
+.foot{margin:28px 16px 0;text-align:center;font-size:12.5px;color:var(--sub)}
+.empty{padding:48px 16px;text-align:center;color:var(--sub)}
+
+.nav{position:fixed;left:50%;bottom:0;z-index:10;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,1fr);width:100%;max-width:var(--maxw);height:var(--nav);background:var(--bg);border-top:1px solid var(--line)}
+.nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:600;color:var(--sub)}
+.nav .pill{display:grid;place-items:center;width:58px;height:30px;border-radius:15px;transition:background .2s}
+.nav svg{width:22px;height:22px}
+.nav [aria-current]{color:var(--ink)}
+.nav [aria-current] .pill{background:var(--soft);color:var(--soft-ink)}
+.search{display:flex;align-items:center;gap:10px;height:48px;margin:8px 16px;padding:0 16px;border-radius:24px;background:var(--bg2)}
+.search svg{width:22px;height:22px;flex:none;color:var(--sub)}
+.search input{flex:1;height:100%;border:0;outline:0;background:none;color:var(--ink);font:inherit;font-size:16px}
+.search input::-webkit-search-cancel-button{display:none}
+
+.d-head{display:flex;align-items:center;gap:16px;padding:6px 20px 0}
+.d-head .ic{width:76px;height:76px}
+.d-head h2{margin:0;font-size:23px;line-height:1.25;font-weight:750;letter-spacing:-.025em;overflow-wrap:anywhere}
+.dev{font-size:14.5px;font-weight:650;color:var(--brand)}
+.stats{display:flex;margin:20px 12px 0;overflow-x:auto;scrollbar-width:none}
+.stats::-webkit-scrollbar{display:none}
+.stats>div{position:relative;flex:1 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:80px;padding:0 8px}
+.stats>div+div::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:1px;background:var(--line)}
+.stats b{font-size:14.5px;font-weight:700;white-space:nowrap}
+.stats span{font-size:12px;color:var(--sub);white-space:nowrap}
+.act{display:flex;align-items:center;gap:8px;padding:18px 20px 4px}
+.btn{position:relative;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:48px;padding:0 18px;border-radius:24px;overflow:hidden;font-size:15.5px;font-weight:700;white-space:nowrap}
+.btn svg{width:20px;height:20px;flex:none}
+.btn.pri{background:var(--brand);color:#fff}
+.btn.pri:active{background:var(--brand2)}
+.btn.sec2{background:var(--bg2)}
+.btn.sec2:active{filter:brightness(.95)}
+.btn:disabled{background:var(--bg2);color:var(--sub);cursor:default}
+.btn .dim{font-weight:600;opacity:.82}
+.btn.prog{background:var(--soft);color:var(--soft-ink)}
+.btn.prog .fill{position:absolute;inset:0;background:var(--brand);opacity:.22;transform-origin:left;transform:scaleX(var(--p,0));transition:transform .2s linear}
+.btn.prog .lab{position:relative;font-variant-numeric:tabular-nums}
+.warn{margin:12px 20px 0;padding:12px 14px;border-radius:14px;background:var(--soft);color:var(--soft-ink);font-size:13.5px;font-weight:600}
+.shots{padding-top:18px}
+.shot{height:300px;border-radius:14px;overflow:hidden;background:var(--bg2)}
+.shot img{width:100%;height:100%;object-fit:cover}
+.blk{padding:22px 20px 0}
+.blk h3{margin:0 0 8px;font-size:17px;font-weight:700;letter-spacing:-.015em}
+.blk p{margin:0;color:var(--ink2);white-space:pre-line}
+.blk .meta{margin-bottom:4px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tags span{padding:5px 11px;border:1px solid var(--line);border-radius:8px;font-size:13px;color:var(--ink2)}
+.clist{margin:4px 0 0;padding-left:18px;color:var(--ink2)}
+.clist li{margin:2px 0}
+.perm{display:flex;align-items:center;gap:12px;padding:6px 0;color:var(--ink2)}
+.perm svg{width:20px;height:20px;flex:none;color:var(--sub)}
+.more summary{padding:8px 0 2px}
+.more[open] summary{display:none}
+.info{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0;font-size:14px}
+.info dt{color:var(--sub)}
+.info dd{margin:0;text-align:right;overflow-wrap:anywhere}
+details>summary{list-style:none;cursor:pointer}
+details>summary::-webkit-details-marker{display:none}
+.fold summary{display:flex;align-items:center;justify-content:space-between}
+.fold summary h3{margin:0}
+.fold summary svg,.qa summary svg{width:24px;height:24px;flex:none;color:var(--sub);transition:transform .2s}
+.fold[open] summary svg,.qa details[open] summary svg{transform:rotate(180deg)}
+.fold .h-it{margin-top:12px}
+
+.steps{list-style:none;margin:8px 0 4px;padding:0;counter-reset:s}
+.steps li{position:relative;padding:2px 0 14px 38px;color:var(--ink2);font-size:14.5px}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--soft);color:var(--soft-ink);font-size:13.5px;font-weight:700}
+.steps b,.qa b{color:var(--ink);font-weight:650}
+.pad{padding:0 20px}
+.qa{margin:0 16px;border-top:1px solid var(--line)}
+.qa details{border-bottom:1px solid var(--line)}
+.qa summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 4px;font-weight:650}
+.qa p{margin:0 4px 16px;color:var(--ink2);font-size:14.5px}
+
+.sheet-wrap .scrim{position:fixed;inset:0;z-index:30;background:var(--scrim);opacity:0;transition:opacity .22s}
+.sheet{position:fixed;left:50%;bottom:0;z-index:31;width:100%;max-width:var(--maxw);max-height:88vh;overflow-y:auto;padding:10px 20px 24px;border-radius:22px 22px 0 0;background:var(--card);transform:translate(-50%,100%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.sheet-wrap.open .scrim{opacity:1}
+.sheet-wrap.open .sheet{transform:translate(-50%,0)}
+.grab{width:36px;height:4px;margin:0 auto 16px;border-radius:2px;background:var(--line)}
+.sheet h3{margin:0 0 6px;font-size:20px;font-weight:750;letter-spacing:-.02em}
+.sheet>p{margin:0 0 12px;color:var(--ink2);font-size:14.5px}
+.qr{width:220px;height:220px;margin:14px auto 18px;padding:14px;border-radius:18px;background:#fff;box-shadow:0 0 0 1px var(--line)}
+.qr svg{display:block;width:100%;height:100%}
+.duo{display:flex;gap:10px}
+.fname{margin:0 0 10px;font-size:13px;color:var(--sub);overflow-wrap:anywhere}
+
+.toast{position:fixed;left:50%;bottom:24px;z-index:60;max-width:calc(100% - 32px);padding:10px 16px;border-radius:20px;background:#2a2d31;color:#fff;font-size:14px;opacity:0;transform:translate(-50%,16px);transition:.2s;pointer-events:none}
+.has-nav .toast{bottom:calc(var(--nav) + 14px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.lock{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;min-height:100dvh;padding:24px;text-align:center}
+.lock .mark{width:72px;height:72px;margin-bottom:18px}
+.lock h1{margin:0 0 8px;font-size:24px;font-weight:800;letter-spacing:-.03em}
+.lock p{margin:0;color:var(--ink2)}
+.lock .btn{flex:none;margin-top:22px}
+.sk{border-radius:10px;background:linear-gradient(90deg,var(--bg2) 25%,var(--line) 50%,var(--bg2) 75%) 0 0/200% 100%;animation:sk 1.3s linear infinite}
+@keyframes sk{to{background-position:-200% 0}}
+.viewer{position:fixed;inset:0;z-index:55;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.92)}
+.viewer img{max-width:100%;max-height:100%;border-radius:12px}
+.player{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:#000;color:#fff}
+.player .bar{display:flex;align-items:center;gap:2px;height:48px;padding:0 6px;background:#111;font-weight:650}
+.player .ibtn:active{background:#222}
+.player iframe{flex:1;width:100%;border:0;background:#000}
+.player .wait{flex:1;display:grid;place-items:center;color:#aaa;padding:24px;text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<noscript><p style="padding:24px;text-align:center">자바스크립트를 켜야 들어올 수 있어요.</p></noscript>
+<script>
+{
+const app = document.getElementById('app');
+const te = new TextEncoder(), td = new TextDecoder();
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+const KEY_RE = /^[A-Za-z0-9_-]{22}$/;
+const UA = navigator.userAgent;
+const isIOS = /iPhone|iPad|iPod/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/i.test(UA);
+const inKakao = /KAKAOTALK/i.test(UA);
+const inApp = inKakao || /Instagram|FBAN|FBAV|FB_IAB|Line\/|NAVER\(inapp|everytimeApp|DaumApps|; wv\)/i.test(UA);
+const SDK = {19: '4.4', 21: '5.0', 22: '5.1', 23: '6.0', 24: '7.0', 25: '7.1', 26: '8.0', 27: '8.1', 28: '9', 29: '10', 30: '11', 31: '12', 32: '12L', 33: '13', 34: '14', 35: '15', 36: '16'};
+const P = {
+  back: 'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
+  qr: 'M3 11h8V3H3v8zm2-6h4v4H5V5zM3 21h8v-8H3v8zm2-6h4v4H5v-4zM13 3v8h8V3h-8zm6 6h-4V5h4v4zM19 19h2v2h-2zM13 13h2v2h-2zM15 15h2v2h-2zM13 17h2v2h-2zM15 19h2v2h-2zM17 17h2v2h-2zM17 13h2v2h-2zM19 15h2v2h-2z',
+  share: 'M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z',
+  pad: 'M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
+  grid: 'M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z',
+  search: 'M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
+  help: 'M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z',
+  info: 'M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z',
+  dl: 'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z',
+  play: 'M8 5v14l11-7z',
+  close: 'M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
+  shield: 'M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z',
+  down: 'M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z',
+  link: 'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z'
+};
+const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const MARK = '<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8.5" fill="#ef5420"/><path d="M10.5 9.5 16 14l5.5-4.5M10.5 15.2 16 19.7l5.5-4.5M9.8 24h12.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+let SECRET = '', KEY = null, CAT = null, VIEW = '', DL = null, SHEET = null, PLAYER = null, DEPTH = 0, toastTimer = 0;
+const SCROLL = {}, SHOTS = new Map();
+const ls = {
+  get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+  del: k => { try { localStorage.removeItem(k); } catch {} }
+};
+const savedTab = () => ls.get('jj.tab') === 'app' ? 'app' : 'game';
+
+/* 잠금 풀기: 링크 # 뒤의 22글자가 키. 서버로는 안 넘어간다. */
+function unb64u(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+async function derive(secret) {
+  const ikm = await crypto.subtle.importKey('raw', unb64u(secret), 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name: 'HKDF', hash: 'SHA-256', salt: te.encode('jupjup-store'), info: te.encode('v1')}, ikm, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+}
+async function unseal(u, aad) {
+  if (u[0] !== 1) throw new Error('format');
+  return new Uint8Array(await crypto.subtle.decrypt({name: 'AES-GCM', iv: u.subarray(1, 13), additionalData: te.encode(aad)}, KEY, u.subarray(13)));
+}
+async function grab(path, opt = {}) {
+  const r = await fetch(path, {cache: opt.fresh ? 'no-cache' : 'default', signal: opt.signal});
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  if (!opt.tick || !r.body) return new Uint8Array(await r.arrayBuffer());
+  const rd = r.body.getReader(), bufs = [];
+  let n = 0;
+  for (;;) { const {done, value} = await rd.read(); if (done) break; bufs.push(value); n += value.length; opt.tick(value.length); }
+  const out = new Uint8Array(n);
+  let o = 0;
+  for (const b of bufs) { out.set(b, o); o += b.length; }
+  return out;
+}
+async function openFile(parts, opt) { const out = []; for (const p of parts) out.push(await unseal(await grab(p.src, opt), p.src)); return out; }
+
+const mb = n => { n = +n || 0; if (n < 1048576) return Math.max(1, Math.round(n / 1024)) + 'KB'; const v = n / 1048576; return (v >= 100 ? Math.round(v) : v.toFixed(1).replace(/\.0$/, '')) + 'MB'; };
+function day(s) { const d = new Date(String(s) + 'T00:00:00'); if (isNaN(d)) return ''; return (d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear() + '년 ') + (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
+const ago = s => { const d = new Date(String(s) + 'T00:00:00'); return isNaN(d) ? 1e9 : (Date.now() - d) / 864e5; };
+const hex = a => /^#[0-9a-f]{6}$/i.test(a.color || '') ? a.color : '#ef5420';
+const iconOf = a => /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(a.icon || '') ? a.icon
+  : 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="${hex(a)}"/><text x="48" y="63" font-size="44" font-weight="700" font-family="sans-serif" text-anchor="middle" fill="#fff">${esc([...(a.name || '?')][0])}</text></svg>`);
+const hasFile = a => !!(a.file && Array.isArray(a.file.parts) && a.file.parts.length);
+const isWeb = a => a.type === 'web';
+const word = a => a.kind === 'game' ? '게임' : '앱';
+const tagsOf = a => Array.isArray(a.tags) ? a.tags : [];
+const findApp = id => CAT.apps.find(x => x.id === id);
+const curApp = () => VIEW.startsWith('app:') ? findApp(VIEW.slice(4)) : null;
+const link = () => location.origin + location.pathname + '#' + SECRET;
+const extUrl = () => 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+
+function badge(a) {
+  if (!hasFile(a)) return '';
+  if (a.added && ago(a.added) < 7) return '<span class="chip">새로 나옴</span>';
+  if (a.updated && ago(a.updated) < 7 && (a.history || []).length) return '<span class="chip">업데이트</span>';
+  return '';
+}
+function metaLine(a) {
+  const bits = [];
+  if (tagsOf(a).length) bits.push(tagsOf(a).slice(0, 2).join(' · '));
+  bits.push(!hasFile(a) ? '곧 올라와요' : isWeb(a) ? '웹에서 바로' : mb(a.size));
+  return esc(bits.join(' · '));
+}
+const row = a => `<button class="row" data-open="${esc(a.id)}"><img class="ic" src="${iconOf(a)}" alt=""><span class="t2"><b>${esc(a.name)}${badge(a)}</b><span class="one">${esc(a.summary)}</span><span class="meta">${metaLine(a)}</span></span></button>`;
+const feat = a => `<button class="feat" data-open="${esc(a.id)}" style="--c:${hex(a)}"><span class="feat-art"><img class="blur" src="${iconOf(a)}" alt=""><img class="big" src="${iconOf(a)}" alt=""></span><span class="feat-cap"><img class="ic sm" src="${iconOf(a)}" alt=""><span class="t2"><b>${esc(a.name)}</b><span class="meta">${esc(a.summary)}</span></span></span></button>`;
+
+function top(title) {
+  if (title !== undefined) return `<header class="top sub"><button class="ibtn" data-act="back" aria-label="뒤로">${ic('back')}</button><h1>${esc(title)}</h1><button class="ibtn" data-act="share" aria-label="친구 초대">${ic('share')}</button></header>`;
+  return `<header class="top"><div class="brand">${MARK}<span>줍줍스토어</span></div><button class="ibtn" data-act="share" aria-label="친구 초대 QR">${ic('qr')}</button></header>`;
+}
+function nav(t) {
+  return '<nav class="nav">' + [['game', '게임', 'pad'], ['app', '앱', 'grid'], ['search', '검색', 'search'], ['help', '도움말', 'help']]
+    .map(([k, l, i]) => `<button data-tab="${k}"${k === t ? ' aria-current="page"' : ''}><span class="pill">${ic(i)}</span>${l}</button>`).join('') + '</nav>';
+}
+function notes() {
+  let h = '';
+  if (inApp && isAndroid) h += `<div class="note">${ic('info')}<span>앱 안에서 열린 화면이라 다운로드가 막힐 수 있어요. ${inKakao ? '<button class="link" data-act="ext">크롬으로 열기</button>' : '오른쪽 위 메뉴에서 <b>다른 브라우저로 열기</b>를 눌러 주세요.'}</span></div>`;
+  if (isIOS) h += `<div class="note">${ic('info')}<span>아이폰에는 APK를 설치할 수 없어요.${CAT.apps.some(a => isWeb(a) && hasFile(a)) ? ' 웹 게임은 바로 할 수 있어요.' : ''}</span></div>`;
+  return h;
+}
+function viewList(kind) {
+  const all = CAT.apps.filter(a => (a.kind === 'game' ? 'game' : 'app') === kind);
+  const w = kind === 'game' ? '게임' : '앱';
+  const fresh = all.filter(hasFile).sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || ''))).slice(0, 5);
+  return notes()
+    + (fresh.length >= 2 ? `<h2 class="sec">최근 올라온 ${w}</h2><div class="rail">${fresh.map(feat).join('')}</div>` : '')
+    + `<h2 class="sec">전체 ${w} <small>${all.length}</small></h2><div class="list">${all.map(row).join('') || `<p class="empty">아직 올라온 ${w}이 없어요</p>`}</div>`
+    + `<p class="foot">${esc(CAT.store.owner)}이 직접 만든 ${w}만 모아 놨어요</p>`;
+}
+function viewSearch() {
+  return `<label class="search">${ic('search')}<input id="q" type="search" placeholder="게임이나 앱 이름" autocomplete="off" enterkeyhint="search" aria-label="검색"></label><div id="res" class="list"></div>`;
+}
+function runSearch(q) {
+  const res = document.getElementById('res');
+  if (!res) return;
+  q = q.trim().toLowerCase();
+  const hits = q ? CAT.apps.filter(a => [a.name, a.summary, a.desc, ...tagsOf(a)].join(' ').toLowerCase().includes(q)) : CAT.apps;
+  res.innerHTML = hits.map(row).join('') || '<p class="empty">찾는 게 없어요</p>';
+}
+function viewHelp() {
+  const qa = [
+    ['Play 프로텍트 경고가 떠요', '플레이스토어에 없는 앱이라 뜨는 거예요. <b>세부정보 더보기</b>를 펼치고 <b>무시하고 설치</b>(폰에 따라 <b>그래도 설치</b>)를 누르면 돼요. 앱을 검사할지 물어보면 검사해도 괜찮아요.'],
+    ['앱이 설치되지 않았다고 나와요', '예전에 깔린 버전이랑 서명이 다르거나, 깔린 버전이 더 최신이라 그래요. 원래 앱을 지우고 다시 설치해 주세요. 지우면 앱 안에 저장된 기록이 사라질 수 있어요.'],
+    ['받은 파일이 안 보여요', '<b>내 파일</b>이나 <b>파일</b> 앱에서 <b>다운로드</b> 폴더를 열어 보세요. 이름이 .apk로 끝나는 파일이에요.'],
+    ['카톡에서 열었더니 다운로드가 안 돼요', '카톡 안 브라우저에서는 막힐 때가 있어요. 오른쪽 위 메뉴에서 <b>다른 브라우저로 열기</b>를 눌러 크롬에서 열어 주세요.'],
+    ['아이폰도 되나요?', 'APK는 안드로이드 전용이라 아이폰에는 설치가 안 돼요. 웹 게임은 아이폰에서도 바로 할 수 있어요.'],
+    ['업데이트는 어떻게 해요?', '목록에 <b>업데이트</b> 표시가 붙으면 앱 화면에서 다시 다운로드해서 설치하면 돼요. 보통은 기록이 그대로 남아요.'],
+    ['링크를 잃어버렸어요', '이 브라우저로 한 번 들어왔으면 주소만 쳐도 다시 들어와져요. 다른 폰이면 링크를 다시 받아야 해요.']
+  ];
+  return `<h2 class="sec">처음 설치할 때</h2><ol class="steps pad">
+<li>앱 화면에서 <b>다운로드</b>를 눌러요. 크롬이 위험할 수 있는 파일이라고 하면 <b>다운로드</b>를 한 번 더 눌러요.</li>
+<li>다 받아지면 화면 아래나 알림에 뜨는 <b>열기</b>를 눌러요.</li>
+<li>설치가 막혔다는 창이 뜨면 <b>설정</b>에 들어가서 <b>이 출처 허용</b>을 켜요. 처음 한 번만 하면 돼요.</li>
+<li><b>설치</b>를 누르면 끝이에요.</li></ol>
+<h2 class="sec">이럴 땐 이렇게</h2><div class="qa">${qa.map(([q, a]) => `<details><summary>${q}${ic('down')}</summary><p>${a}</p></details>`).join('')}</div>
+<p class="foot">이 링크가 있어야 들어올 수 있어요. 믿을 만한 친구한테만 보내 주세요.</p>`;
+}
+function viewApp(a) {
+  const w = word(a), stats = [];
+  if (a.version) stats.push([esc(a.version), '버전']);
+  if (hasFile(a) && !isWeb(a)) stats.push([mb(a.size), '크기']);
+  if (isWeb(a)) stats.push(['브라우저', '바로 실행']);
+  else if (SDK[a.minSdk]) stats.push([SDK[a.minSdk] + ' 이상', '안드로이드']);
+  if (hasFile(a) && day(a.updated)) stats.push([day(a.updated), '업데이트']);
+  const shots = (Array.isArray(a.shots) ? a.shots : []).map((s, i) => `<div class="shot" style="aspect-ratio:${+s.w || 9}/${+s.h || 19.5}"><img data-shot="${i}" alt="" hidden></div>`).join('');
+  const li = list => (Array.isArray(list) ? list : []).map(c => `<li>${esc(c)}</li>`).join('');
+  const history = Array.isArray(a.history) ? a.history : [];
+  const perms = Array.isArray(a.perms) ? a.perms : [];
+  return `<section class="d-head"><img class="ic" src="${iconOf(a)}" alt=""><div class="t2"><h2>${esc(a.name)}</h2><span class="dev">${esc(CAT.store.owner)}</span><span class="meta">${esc([w, ...tagsOf(a)].join(' · '))}</span></div></section>
+${stats.length ? `<div class="stats">${stats.map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('')}</div>` : ''}
+<div class="act" id="act">${actHtml(a)}</div>
+${a.resign && hasFile(a) && !isWeb(a) ? '<p class="warn">이번 버전은 서명이 바뀌어서, 예전 버전이 깔려 있으면 지우고 설치해야 해요. 앱 안 기록이 지워질 수 있어요.</p>' : ''}
+${shots ? `<div class="rail shots">${shots}</div>` : ''}
+<section class="blk"><h3>이 ${w} 정보</h3><p>${esc(a.desc || a.summary)}</p>${tagsOf(a).length ? `<div class="tags">${tagsOf(a).map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</section>
+${hasFile(a) && (a.changes || []).length ? `<section class="blk"><h3>새로운 기능</h3><p class="meta">${esc(a.version)} · ${day(a.updated)}</p><ul class="clist">${li(a.changes)}</ul></section>` : ''}
+${perms.length ? `<section class="blk"><h3>필요한 권한</h3>${perms.slice(0, 4).map(permRow).join('')}${perms.length > 4 ? `<details class="more"><summary class="link">${perms.length - 4}개 더 보기</summary>${perms.slice(4).map(permRow).join('')}</details>` : ''}</section>` : ''}
+${history.length ? `<section class="blk"><details class="fold"><summary><h3>지난 업데이트</h3>${ic('down')}</summary>${history.map(h => `<div class="h-it"><p class="meta">${esc(h.version)} · ${day(h.date)}</p><ul class="clist">${li(h.changes)}</ul></div>`).join('')}</details></section>` : ''}
+${hasFile(a) && !isWeb(a) ? `<section class="blk"><h3>정보</h3><dl class="info"><dt>버전</dt><dd>${esc(a.version)}</dd><dt>크기</dt><dd>${mb(a.size)}</dd>${a.minSdk ? `<dt>필요한 안드로이드</dt><dd>${SDK[a.minSdk] ? SDK[a.minSdk] + ' 이상' : 'API ' + (+a.minSdk || '')}</dd>` : ''}<dt>패키지 이름</dt><dd>${esc(a.package)}</dd><dt>올린 날</dt><dd>${day(a.updated)}</dd></dl></section>` : ''}
+<p class="foot"><button class="link" data-tab="help">설치가 안 되나요?</button></p>`;
+}
+function permRow(p) { return `<div class="perm">${ic('shield')}<span>${esc(p)}</span></div>`; }
+function actHtml(a) {
+  if (!hasFile(a)) return '<button class="btn" disabled>곧 올라와요</button>';
+  if (isWeb(a)) return `<button class="btn pri" data-act="play">${ic('play')}바로 플레이</button>`;
+  if (isIOS) return '<button class="btn" disabled>안드로이드에서만 설치돼요</button>';
+  const d = DL && DL.id === a.id ? DL : null;
+  if (d && d.busy) return `<button class="btn prog" style="--p:${d.p || 0}"><span class="fill"></span><span class="lab">받는 중 ${Math.floor((d.p || 0) * 100)}%</span></button><button class="ibtn" data-act="cancel" aria-label="그만 받기">${ic('close')}</button>`;
+  if (d && d.url) return `<button class="btn pri" data-act="save">${ic('dl')}${d.need ? '설치 파일 저장하기' : '다시 저장하기'}</button>`;
+  return `<button class="btn pri" data-act="dl">${ic('dl')}다운로드 <span class="dim">${mb(a.size)}</span></button>`;
+}
+function paintAct(a) { const el = document.getElementById('act'); if (el && VIEW === 'app:' + a.id) el.innerHTML = actHtml(a); }
+
+async function startDl(a) {
+  if (DL && DL.busy) return toast('다른 파일을 받고 있어요');
+  if (DL && DL.url) URL.revokeObjectURL(DL.url);
+  const ctrl = new AbortController(), t0 = performance.now();
+  const total = a.file.parts.reduce((s, p) => s + (+p.n || 0), 0) || 1;
+  let got = 0, raf = 0;
+  DL = {id: a.id, busy: true, p: 0, ctrl};
+  paintAct(a);
+  const tick = n => {
+    got += n; DL.p = Math.min(1, got / total);
+    if (!raf) raf = requestAnimationFrame(() => {
+      raf = 0;
+      const b = document.querySelector('#act .prog');
+      if (b) { b.style.setProperty('--p', DL.p); b.querySelector('.lab').textContent = '받는 중 ' + Math.floor(DL.p * 100) + '%'; }
+    });
+  };
+  try {
+    const parts = await openFile(a.file.parts, {signal: ctrl.signal, tick});
+    const blob = new Blob(parts, {type: 'application/vnd.android.package-archive'});
+    DL = {id: a.id, busy: false, url: URL.createObjectURL(blob), name: a.file.name || a.id + '.apk', need: performance.now() - t0 > 4500};
+    paintAct(a);
+    if (!DL.need) saveDl();
+    openSheet('done', a.id);
+  } catch (e) {
+    DL = null; paintAct(a);
+    if (e.name !== 'AbortError') toast(e.name === 'OperationError' ? '파일이 깨졌어요. 다시 받아 주세요' : '받다가 끊겼어요. 다시 눌러 주세요');
+  }
+}
+function saveDl() {
+  if (!DL || !DL.url) return;
+  const l = document.createElement('a');
+  l.href = DL.url; l.download = DL.name;
+  document.body.append(l); l.click(); l.remove();
+  DL.need = false;
+}
+
+function qrSvg(rows) {
+  if (!Array.isArray(rows) || !rows.length || !rows.every(r => typeof r === 'string' && /^[01]+$/.test(r))) return '';
+  let d = '';
+  rows.forEach((r, y) => { for (let x = 0; x < r.length;) { if (r[x] === '1') { let w = 1; while (r[x + w] === '1') w++; d += `M${x} ${y}h${w}v1h-${w}z`; x += w; } else x++; } });
+  return `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" role="img" aria-label="초대 QR 코드"><path d="${d}" fill="#111"/></svg>`;
+}
+function sheetShare() {
+  const q = qrSvg(CAT.store.qr);
+  return `<h3>친구 초대하기</h3><p>QR을 찍거나 링크를 받은 사람만 들어올 수 있어요. 믿을 만한 친구한테만 보내 주세요.</p>${q ? `<div class="qr">${q}</div>` : ''}
+<div class="duo"><button class="btn sec2" data-act="copy">${ic('link')}링크 복사</button>${navigator.share ? `<button class="btn pri" data-act="nshare">${ic('share')}보내기</button>` : ''}</div>`;
+}
+function sheetDone(a) {
+  const need = DL && DL.need;
+  return `<h3>${need ? '다 받았어요' : '저장했어요'}</h3><p class="fname">${esc(DL ? DL.name : '')}</p><ol class="steps">
+${need ? '<li>아래 <b>설치 파일 저장하기</b>를 눌러요.</li>' : ''}
+<li>화면 아래나 알림에 뜨는 <b>열기</b>를 눌러요. 안 보이면 <b>파일</b> 앱의 <b>다운로드</b> 폴더에 있어요.</li>
+<li>설치가 막혔다고 나오면 <b>설정</b>에서 <b>이 출처 허용</b>을 켜요.</li>
+<li><b>설치</b>를 누르면 끝이에요.${a.resign ? ' 이번 버전은 원래 앱을 먼저 지워 주세요.' : ''}</li></ol>
+<div class="duo">${need ? `<button class="btn pri" data-act="save">${ic('dl')}설치 파일 저장하기</button>` : '<button class="btn sec2" data-act="save">다시 저장하기</button><button class="btn pri" data-act="close">확인</button>'}</div>`;
+}
+function openSheet(name, id) { history.pushState({...(history.state || {}), sheet: name, sid: id || ''}, '', location.href); DEPTH++; showSheet(name, id); }
+function showSheet(name, id) {
+  hideSheet(true);
+  const a = id ? findApp(id) : null;
+  const html = name === 'share' ? sheetShare() : name === 'done' && a && DL && DL.url ? sheetDone(a) : '';
+  if (!html) return;
+  const w = document.createElement('div');
+  w.className = 'sheet-wrap';
+  w.innerHTML = `<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${name === 'share' ? '친구 초대하기' : '설치 안내'}"><div class="grab"></div>${html}</div>`;
+  document.body.append(w);
+  SHEET = {w, name, id};
+  requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('open')));
+}
+function hideSheet(now) {
+  if (!SHEET) return;
+  const {w} = SHEET; SHEET = null;
+  if (now) return w.remove();
+  w.classList.remove('open'); setTimeout(() => w.remove(), 300);
+}
+function closeSheet() { if (history.state && history.state.sheet) history.back(); else hideSheet(); }
+
+async function openPlayer(a) {
+  if (PLAYER && PLAYER.id === a.id) return;
+  closePlayer();
+  const el = document.createElement('div');
+  el.className = 'player';
+  el.innerHTML = `<div class="bar"><button class="ibtn" data-act="back" aria-label="나가기">${ic('close')}</button><span>${esc(a.name)}</span></div><div class="wait">불러오는 중…</div>`;
+  document.body.append(el); document.body.style.overflow = 'hidden';
+  PLAYER = {id: a.id, el, url: ''};
+  try {
+    const parts = await openFile(a.file.parts);
+    if (!PLAYER || PLAYER.el !== el) return;
+    PLAYER.url = URL.createObjectURL(new Blob(parts, {type: 'text/html;charset=utf-8'}));
+    const f = document.createElement('iframe');
+    f.src = PLAYER.url; f.allow = 'fullscreen; autoplay'; f.title = a.name;
+    el.querySelector('.wait').replaceWith(f);
+  } catch { const wt = el.querySelector('.wait'); if (wt) wt.textContent = '불러오지 못했어요. 나갔다가 다시 들어와 주세요.'; }
+}
+function closePlayer() { if (!PLAYER) return; PLAYER.el.remove(); if (PLAYER.url) URL.revokeObjectURL(PLAYER.url); PLAYER = null; document.body.style.overflow = ''; }
+
+async function loadShots(a) {
+  const list = Array.isArray(a.shots) ? a.shots : [];
+  for (let i = 0; i < list.length; i++) {
+    const s = list[i];
+    try {
+      let url = SHOTS.get(s.src);
+      if (!url) { url = URL.createObjectURL(new Blob([await unseal(await grab(s.src), s.src)], {type: /^image\/(webp|png|jpeg)$/.test(s.t) ? s.t : 'image/webp'})); SHOTS.set(s.src, url); }
+      if (VIEW !== 'app:' + a.id) return;
+      const img = app.querySelector(`img[data-shot="${i}"]`);
+      if (img) { img.src = url; img.hidden = false; }
+    } catch {}
+  }
+}
+function viewer(src) {
+  const v = document.createElement('div');
+  v.className = 'viewer';
+  v.innerHTML = `<img src="${esc(src)}" alt="">`;
+  v.addEventListener('click', () => v.remove());
+  document.body.append(v);
+}
+function toast(msg) {
+  let t = document.querySelector('.toast');
+  if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2200);
+}
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  const t = document.createElement('textarea');
+  t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;opacity:0';
+  document.body.append(t); t.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch {}
+  t.remove(); return ok;
+}
+
+function go(st) { if (st.v === 'app') delete SCROLL['app:' + st.id]; history.pushState(st, '', location.href); DEPTH++; route(st); }
+function back() { if (DEPTH > 0) history.back(); else { const st = {v: 'home', tab: savedTab()}; history.replaceState(st, '', location.href); route(st); } }
+function tab(t) { const st = {v: 'home', tab: t}; if (VIEW.startsWith('home:')) { history.replaceState(st, '', location.href); route(st); } else go(st); }
+function route(st) {
+  st = st && st.v ? st : {v: 'home', tab: savedTab()};
+  const a = st.id ? findApp(st.id) : null;
+  if ((st.v === 'app' || st.v === 'play') && !a) st = {v: 'home', tab: savedTab()};
+  const key = st.v === 'home' ? 'home:' + (st.tab || 'game') : 'app:' + st.id;
+  if (key !== VIEW) render(key, st);
+  if (st.v === 'play' && a && hasFile(a)) openPlayer(a); else closePlayer();
+  if (st.sheet) { if (!SHEET || SHEET.name !== st.sheet) showSheet(st.sheet, st.sid); } else hideSheet();
+}
+function render(key, st) {
+  if (VIEW) SCROLL[VIEW] = scrollY;
+  VIEW = key;
+  hideSheet(true);
+  if (key.startsWith('app:')) {
+    const a = findApp(st.id);
+    app.innerHTML = top(a.name) + `<main class="page detail">${viewApp(a)}</main>`;
+    document.body.classList.remove('has-nav');
+    loadShots(a);
+  } else {
+    const t = ['game', 'app', 'search', 'help'].includes(st.tab) ? st.tab : 'game';
+    if (t === 'game' || t === 'app') ls.set('jj.tab', t);
+    app.innerHTML = top() + `<main class="page">${t === 'search' ? viewSearch() : t === 'help' ? viewHelp() : viewList(t)}</main>` + nav(t);
+    document.body.classList.add('has-nav');
+    if (t === 'search') { const q = document.getElementById('q'); q.addEventListener('input', () => runSearch(q.value)); runSearch(''); }
+  }
+  scrollTo(0, SCROLL[key] || 0);
+  lift();
+}
+function lift() { const t = document.querySelector('.top'); if (t) t.classList.toggle('lift', scrollY > (VIEW.startsWith('app:') ? 90 : 4)); }
+
+function locked(bad) {
+  app.innerHTML = `<main class="lock">${MARK}<h1>줍줍스토어</h1><p>${bad ? '링크가 바뀌었거나 잘못된 링크예요.<br>새 링크를 받아서 다시 들어와 주세요.' : '초대받은 사람만 들어올 수 있어요.<br>받은 링크로 다시 들어와 주세요.'}</p></main>`;
+}
+function failed() {
+  app.innerHTML = `<main class="lock">${MARK}<h1>잠깐 문제가 생겼어요</h1><p>인터넷 연결을 확인하고 다시 시도해 주세요.</p><button class="btn pri" data-act="reload">다시 시도</button></main>`;
+}
+function skeleton() {
+  const r = '<div style="display:flex;gap:14px;align-items:center;padding:10px 8px"><div class="sk" style="width:56px;height:56px;border-radius:22%"></div><div style="flex:1"><div class="sk" style="height:14px;width:45%;margin-bottom:8px"></div><div class="sk" style="height:12px;width:75%"></div></div></div>';
+  app.innerHTML = top() + `<main class="page"><div class="sk" style="height:22px;width:130px;margin:24px 16px 12px"></div><div class="rail"><div class="sk" style="width:min(78vw,300px);height:160px;border-radius:18px"></div><div class="sk" style="width:min(78vw,300px);height:160px;border-radius:18px"></div></div><div class="list" style="margin-top:16px">${r.repeat(5)}</div></main>`;
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-open],[data-act],[data-tab],img[data-shot]');
+  if (!t) return;
+  if (t.dataset.act === 'reload') return location.reload();
+  if (!CAT) return;
+  if (t.dataset.open) return go({v: 'app', id: t.dataset.open});
+  if (t.dataset.tab) return tab(t.dataset.tab);
+  if (t.dataset.shot !== undefined) return t.src && viewer(t.src);
+  const a = curApp();
+  switch (t.dataset.act) {
+    case 'back': return back();
+    case 'share': return openSheet('share');
+    case 'copy': return copy(link()).then(ok => toast(ok ? '링크를 복사했어요' : '복사가 안 됐어요. 주소창에서 복사해 주세요'));
+    case 'nshare': return navigator.share({title: '줍줍스토어', text: '줍줍스토어 초대 링크', url: link()}).catch(() => {});
+    case 'dl': return a && startDl(a);
+    case 'cancel': return DL && DL.ctrl && DL.ctrl.abort();
+    case 'save':
+      saveDl();
+      if (a) paintAct(a);
+      if (SHEET && SHEET.name === 'done' && a) SHEET.w.querySelector('.sheet').innerHTML = '<div class="grab"></div>' + sheetDone(a);
+      return;
+    case 'close': return closeSheet();
+    case 'play': return a && go({v: 'play', id: a.id});
+    case 'ext': location.href = extUrl(); return;
+  }
+});
+addEventListener('scroll', lift, {passive: true});
+addEventListener('popstate', e => { DEPTH = Math.max(0, DEPTH - 1); if (CAT) route(e.state); });
+
+async function boot() {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  if (inKakao && isAndroid) { let tried = null; try { tried = sessionStorage.getItem('jj.ext'); sessionStorage.setItem('jj.ext', '1'); } catch {} if (!tried) location.href = extUrl(); }
+  let h = location.hash.slice(1), from = '';
+  try { h = decodeURIComponent(h); } catch {}
+  if (KEY_RE.test(h)) { SECRET = h; from = 'link'; ls.set('jj.k', h); }
+  else { const s = ls.get('jj.k'); if (s && KEY_RE.test(s)) { SECRET = s; from = 'saved'; } }
+  if (!SECRET) return locked(false);
+  skeleton();
+  try {
+    if (!window.crypto || !crypto.subtle) throw new Error('nocrypto');
+    KEY = await derive(SECRET);
+    CAT = JSON.parse(td.decode(await unseal(await grab('d/c.bin', {fresh: true}), 'c')));
+    if (!CAT || !Array.isArray(CAT.apps)) throw new Error('format');
+    CAT.store = CAT.store || {};
+    CAT.store.owner = CAT.store.owner || 'zuup7';
+  } catch (e) {
+    CAT = null;
+    if (e.name === 'OperationError' || e.message === 'format') { ls.del('jj.k'); return locked(true); }
+    return failed();
+  }
+  const st = history.state && history.state.sheet ? {...history.state, sheet: ''} : history.state;
+  history.replaceState(st, '', location.pathname + location.search + '#' + SECRET);
+  route(st);
+}
+boot();
+}
+</script>
+</body>
+</html>
