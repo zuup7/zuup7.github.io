@@ -14,6 +14,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.util.Log
 
 /**
  * 6시간쯤마다 카탈로그를 받아서, 깔려 있는 앱보다 새 버전이 올라왔으면 알림을 띄운다.
@@ -37,15 +38,20 @@ class UpdateJob : JobService() {
         private const val JOB_ID = 7
         private const val CHANNEL = "updates"
 
+        /** 앱을 켤 때 부른다. 업데이트 알림은 덤이라, 폰마다 다른 제한으로 등록이 안 돼도 앱은 켜져야 한다. */
         fun schedule(ctx: Context) {
-            val js = ctx.getSystemService(JobScheduler::class.java) ?: return
-            if (js.allPendingJobs.any { it.id == JOB_ID }) return
-            val job = JobInfo.Builder(JOB_ID, ComponentName(ctx, UpdateJob::class.java))
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .setPeriodic(6 * 60 * 60 * 1000L, 60 * 60 * 1000L)
-                .setPersisted(true)
-                .build()
-            js.schedule(job)
+            try {
+                val js = ctx.getSystemService(JobScheduler::class.java) ?: return
+                if (js.allPendingJobs.any { it.id == JOB_ID }) return
+                val job = JobInfo.Builder(JOB_ID, ComponentName(ctx, UpdateJob::class.java))
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .setPeriodic(6 * 60 * 60 * 1000L, 60 * 60 * 1000L)
+                    .setPersisted(true)
+                    .build()
+                js.schedule(job)
+            } catch (e: Exception) {
+                Log.w("jupjup", "업데이트 확인 작업을 등록하지 못했어요", e)
+            }
         }
 
         private class Update(val id: String, val name: String, val version: String, val mark: String)

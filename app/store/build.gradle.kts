@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.zuup7.jupjup"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     // 서명 키는 저장소의 app/signing.bin(스토어 키로 암호화)에 있다. tools/jupjup.py app-build 가 풀어서 넘겨준다.

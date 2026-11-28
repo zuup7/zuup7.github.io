@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 업데이트 확인 작업에 네트워크 조건을 건다. 안드로이드 14부터 이게 없으면 작업 등록에서 예외가 나서 앱이 켜지자마자 꺼진다 -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- 스토어에서 고른 앱을 바로 설치하고 업데이트한다 -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- 새 버전 알림 -->

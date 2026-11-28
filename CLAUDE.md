@@ -57,7 +57,8 @@ python3 tools/jupjup.py repack                              # 예전에 그대�
 - 앱 링크는 `https://zuup7.github.io/`와 `/index.html` 경로만 받는다. 같은 주소 아래 다른 저장소 사이트는 브라우저로 열린다.
 - 앱을 고친 뒤 올리기: `app/store/build.gradle.kts`의 `versionCode`를 올리고 `python3 tools/jupjup.py app-build` → 출력된 `upload jupjup …` 명령을 그대로 실행한다.
 - `app-build`에는 Gradle 8.13 이상, JDK 17 이상, 안드로이드 SDK(platforms;android-36, build-tools;35.0.0)가 필요하고 `ANDROID_HOME`을 잡아 둔다. 서명 키는 `app/signing.bin`(스토어 키로 암호화)에 있고, 없으면 새로 만든다. 서명 키가 바뀌면 친구들이 스토어 앱을 지우고 다시 깔아야 하니 `signing.bin`은 지우지 않는다. `rotate`하면 새 키로 다시 암호화된다.
-- 테스트: `JJ_KEY=<키> JJ_ROOT=<저장소> gradle -p app :store:testDebugUnitTest`(진짜 카탈로그를 푸는 테스트 포함).
+- 테스트: `JJ_KEY=<키> JJ_ROOT=<저장소> gradle -p app :store:testDebugUnitTest`(진짜 카탈로그를 푸는 테스트, 매니페스트 권한 테스트 포함).
+- 앱은 켤 때 업데이트 확인 작업(JobScheduler)을 등록한다. targetSdk 34 이상에서 네트워크 조건이 있는 작업은 `ACCESS_NETWORK_STATE` 권한이 없으면 등록할 때 SecurityException이 나서 앱이 켜지자마자 꺼진다(1.0에서 실제로 났던 문제). 작업 조건을 바꾸면 `ManifestTest`를 같이 맞춘다.
 
 ## 다운로드 알림과 받은 횟수
 
