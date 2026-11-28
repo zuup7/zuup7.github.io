@@ -20,10 +20,12 @@
 :root{color-scheme:light dark;
 --bg:#fff;--bg2:#f3f4f6;--ink:#17191c;--ink2:#474d55;--sub:#7b828b;--line:#e8eaed;--card:#fff;
 --brand:#ef5420;--brand2:#d8461a;--soft:#fff0e9;--soft-ink:#c03d0c;--scrim:rgba(0,0,0,.45);
+--heart:#ec3a57;--heart-bg:#ffeef1;--bar:#fbcab6;
 --nav:64px;--maxw:680px}
 @media (prefers-color-scheme:dark){:root{
 --bg:#121315;--bg2:#1c1e21;--ink:#eceef1;--ink2:#c5cad0;--sub:#959ca5;--line:#2b2e33;--card:#1d1f23;
---brand:#ff6633;--brand2:#ff7c50;--soft:#36211a;--soft-ink:#ff9d78;--scrim:rgba(0,0,0,.62)}}
+--brand:#ff6633;--brand2:#ff7c50;--soft:#36211a;--soft-ink:#ff9d78;--scrim:rgba(0,0,0,.62);
+--heart:#ff6b81;--heart-bg:#3a1e25;--bar:#5c3020}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-x:clip}
@@ -166,6 +168,45 @@ details>summary::-webkit-details-marker{display:none}
 .rk .cnt{flex:none;display:flex;flex-direction:column;align-items:flex-end}
 .rk .cnt b{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rk .cnt span{font-size:12px;color:var(--sub)}
+.act-in{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
+.hbtn{flex:none;display:flex;align-items:center;gap:6px;height:48px;padding:0 17px 0 14px;border:1px solid var(--line);border-radius:24px;font-size:15px;font-weight:700;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap;transition:background .2s,color .2s}
+.hbtn svg{width:22px;height:22px;flex:none}
+.hbtn:active{background:var(--bg2)}
+.hbtn[aria-pressed=true]{border-color:transparent;background:var(--heart-bg);color:var(--heart)}
+.hbtn.pop svg{animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+.btn.wide{width:100%;margin-top:14px}
+.say{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;background:var(--bg)}
+.say-bar{display:flex;align-items:center;gap:4px;width:100%;max-width:var(--maxw);height:56px;margin:0 auto;padding:0 12px 0 4px}
+.say-bar b{flex:1;font-size:17px;font-weight:700}
+.say-send{height:36px;padding:0 16px;border-radius:18px;background:var(--brand);color:#fff;font-size:14.5px;font-weight:700}
+.say-send:disabled{background:var(--bg2);color:var(--sub);cursor:default}
+.say-body{flex:1;width:100%;max-width:var(--maxw);margin:0 auto;padding:6px 20px 28px;overflow-y:auto}
+.say-app{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.say textarea,.say input{display:block;width:100%;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;outline:0;transition:border-color .15s}
+.say textarea{min-height:184px;padding:14px 16px;line-height:1.55;resize:none}
+.say input{height:50px;padding:0 16px}
+.say textarea:focus,.say input:focus{border-color:var(--brand)}
+.say textarea::placeholder,.say input::placeholder{color:var(--sub)}
+.say-n{margin:6px 2px 14px;text-align:right;font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.say .meta{margin-top:12px;white-space:normal}
+.dash{margin:14px 0 4px;padding:16px 16px 12px;border-radius:16px;background:var(--bg2)}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpi span{display:block;font-size:12.5px;color:var(--sub)}
+.kpi b{font-size:22px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi small{font-size:14px;font-weight:700;margin-left:1px}
+.bars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:16px}
+.bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:104px}
+.bar i{display:block;width:100%;max-width:28px;min-height:3px;border-radius:6px 6px 3px 3px;background:var(--bar);transition:height .3s}
+.bar.on i{background:var(--brand)}
+.bar em{font-style:normal;font-size:11.5px;font-weight:700;color:var(--ink2);font-variant-numeric:tabular-nums}
+.bar span{font-size:11.5px;color:var(--sub)}
+.bar.on span{color:var(--ink);font-weight:700}
+.dash .meta{margin-top:10px;white-space:normal}
+.cnt-row .hc{display:flex;align-items:center;gap:3px;min-width:44px;justify-content:flex-end;font-style:normal;font-size:13px;font-weight:650;color:var(--heart);font-variant-numeric:tabular-nums}
+.cnt-row .hc svg{width:14px;height:14px}
+.cnt-row .hc.zero{color:var(--sub);font-weight:500}
+.cnt-row b{min-width:48px;text-align:right}
 .sheet-wrap .scrim{position:fixed;inset:0;z-index:30;background:var(--scrim);opacity:0;transition:opacity .22s}
 .sheet{position:fixed;left:50%;bottom:0;z-index:31;width:100%;max-width:var(--maxw);max-height:88vh;overflow-y:auto;padding:10px 20px 24px;border-radius:22px 22px 0 0;background:var(--card);transform:translate(-50%,100%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 .sheet-wrap.open .scrim{opacity:1}
@@ -228,7 +269,10 @@ const P = {
   shield: 'M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z',
   down: 'M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z',
   rank: 'M7.5 21H2V9h5.5v12zm7.25-18h-5.5v18h5.5V3zM22 11h-5.5v10H22V11z',
-  link: 'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z'
+  link: 'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z',
+  heart: 'M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z',
+  heartOn: 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
+  chat: 'M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z'
 };
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 const MARK = '<svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="jjg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7b3e"/><stop offset="1" stop-color="#ec4a1c"/></linearGradient><filter id="jjs" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2.2" stdDeviation="2.2" flood-color="#7a1d00" flood-opacity=".32"/></filter></defs><rect width="100" height="100" rx="23" fill="url(#jjg)"/><g fill="#fff" opacity=".96"><rect x="22" y="27" width="25" height="25" rx="7.5"/><rect x="22" y="57" width="25" height="25" rx="7.5"/><rect x="52" y="57" width="25" height="25" rx="7.5"/></g><rect x="52" y="27" width="25" height="25" rx="7.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-dasharray="4.2 3.4" opacity=".6"/><g transform="translate(66.5 31.5) rotate(14)" filter="url(#jjs)"><rect x="-13.5" y="-13.5" width="27" height="27" rx="8" fill="#ffd43b"/></g></svg>';
@@ -242,25 +286,63 @@ const ls = {
 };
 const savedTab = () => ls.get('jj.tab') === 'app' ? 'app' : 'game';
 
-/* 받은 횟수(abacus)와 만든 사람 알림(ntfy). 둘 다 실패해도 스토어는 그대로 돈다. */
-const COUNTS = {};
+/* 횟수(abacus)와 만든 사람 알림(ntfy). 둘 다 실패해도 스토어는 그대로 돈다.
+   abacus 키: <앱 id> 받은·플레이 횟수, h-<id> 하트, v-all 들어온 폰, v-YYYYMMDD 그날 들어온 폰, u-dl 받거나 플레이해 본 폰.
+   abacus는 IP 하나에 10초 30번까지라, 읽은 값은 1분 기억하고 10.5초에 28번 넘게는 안 보낸다. */
+const COUNTS = {}, HEARTS = {}, CNT = new Map(), SENT = [], DRAFT = {};
+let BLOCK = 0, MARKING = false, SAY = null, lastSay = 0;
 const ME = () => ls.get('jj.me') === '1';
 const statsNs = () => { const v = CAT && CAT.store && CAT.store.stats; return typeof v === 'string' && /^[\w-]{3,64}$/.test(v) ? v : ''; };
 const ntfyTopic = () => { const v = CAT && CAT.store && CAT.store.ntfy; return typeof v === 'string' && /^[\w-]{3,64}$/.test(v) ? v : ''; };
-async function countOf(id, hit) {
+const devName = () => isIOS ? '아이폰' : isAndroid ? '안드로이드' : '컴퓨터';
+const kst = (back = 0) => new Date(Date.now() + 324e5 - back * 864e5).toISOString().slice(0, 10).replace(/-/g, '');
+const fmt = n => n.toLocaleString('ko-KR');
+function slot() {
+  return new Promise(res => {
+    const tryNow = () => {
+      const now = Date.now();
+      while (SENT.length && now - SENT[0] > 10500) SENT.shift();
+      const wait = Math.max(BLOCK - now, SENT.length >= 28 ? SENT[0] + 10500 - now : 0);
+      if (wait <= 0) { SENT.push(now); res(); } else setTimeout(tryNow, wait + 30);
+    };
+    tryNow();
+  });
+}
+async function askAbacus(ns, key, hit) {
+  for (let i = 0; i < 2; i++) {
+    await slot();
+    try {
+      const r = await fetch(`https://abacus.jasoncameron.dev/${hit ? 'hit' : 'get'}/${ns}/${key}`, {cache: 'no-store'});
+      if (r.status === 404) return 0;
+      if (r.status === 429) { BLOCK = Date.now() + 10500; continue; }
+      if (!r.ok) return null;
+      const j = await r.json();
+      return typeof j.value === 'number' ? j.value : null;
+    } catch { return null; }
+  }
+  return null;
+}
+async function countOf(key, hit) {
   const ns = statsNs();
-  if (!ns || !/^[\w-]{3,64}$/.test(id)) return null;
-  try {
-    const r = await fetch(`https://abacus.jasoncameron.dev/${hit ? 'hit' : 'get'}/${ns}/${id}`, {cache: 'no-store'});
-    if (r.status === 404) return 0;
-    if (!r.ok) return null;
-    const j = await r.json();
-    return typeof j.value === 'number' ? j.value : null;
-  } catch { return null; }
+  if (!ns || !/^[\w-]{3,64}$/.test(key)) return null;
+  const c = CNT.get(key);
+  if (!hit && c) { if (c.p) return c.p; if (Date.now() - c.t < 6e4) return c.v; }
+  const p = askAbacus(ns, key, hit);
+  if (!hit) CNT.set(key, {p});
+  const v = await p;
+  if (v !== null) CNT.set(key, {v, t: Date.now()});
+  else if (CNT.get(key) && CNT.get(key).p === p) CNT.delete(key);
+  return v;
+}
+function notify(msg, tags, title) {
+  const topic = ntfyTopic();
+  if (!topic) return;
+  const url = `https://ntfy.sh/${topic}?title=${encodeURIComponent(title || '줍줍스토어')}&tags=${tags}`;
+  try { if (!(navigator.sendBeacon && navigator.sendBeacon(url, msg))) fetch(url, {method: 'POST', mode: 'no-cors', body: msg, keepalive: true}).catch(() => {}); } catch {}
 }
 function paintCount(a) {
   const el = document.getElementById('cnt');
-  if (el && VIEW === 'app:' + a.id && typeof COUNTS[a.id] === 'number') el.textContent = COUNTS[a.id].toLocaleString('ko-KR') + '회';
+  if (el && VIEW === 'app:' + a.id && typeof COUNTS[a.id] === 'number') el.textContent = fmt(COUNTS[a.id]) + '회';
 }
 function track(a, kind) {
   if (ME()) return;
@@ -268,12 +350,46 @@ function track(a, kind) {
   if (ls.get(k) === v) return;
   ls.set(k, v);
   countOf(a.id, true).then(n => { if (n !== null) { COUNTS[a.id] = n; paintCount(a); } });
-  const topic = ntfyTopic();
-  if (!topic) return;
-  const dev = isIOS ? '아이폰' : isAndroid ? '안드로이드' : '컴퓨터';
-  const msg = `${a.name} ${kind === 'play' ? '플레이' : '다운로드'} (${a.version || ''}, ${dev})`;
-  const url = `https://ntfy.sh/${topic}?title=${encodeURIComponent('줍줍스토어')}&tags=${kind === 'play' ? 'video_game' : 'inbox_tray'}`;
-  try { if (!(navigator.sendBeacon && navigator.sendBeacon(url, msg))) fetch(url, {method: 'POST', mode: 'no-cors', body: msg, keepalive: true}).catch(() => {}); } catch {}
+  markUser();
+  notify(`${a.name} ${kind === 'play' ? '플레이' : '다운로드'} (${a.version || ''}, ${devName()})`, kind === 'play' ? 'video_game' : 'inbox_tray');
+}
+/* 방문: 폰마다 처음 한 번(v-all), 하루에 한 번(v-날짜). 받거나 플레이해 본 폰은 u-dl에 한 번. 만든 사람 폰은 안 센다. */
+function hasGot() { try { for (let i = 0; i < localStorage.length; i++) if (String(localStorage.key(i)).startsWith('jj.got.')) return true; } catch {} return false; }
+function markUser() {
+  if (ME() || MARKING || ls.get('jj.u') || !statsNs()) return;
+  MARKING = true;
+  countOf('u-dl', true).then(n => { if (n !== null) ls.set('jj.u', '1'); MARKING = false; });
+}
+function countVisit() {
+  if (!statsNs() || ME()) return;
+  if (!ls.get('jj.v')) countOf('v-all', true).then(n => { if (n !== null) ls.set('jj.v', '1'); });
+  const d = kst();
+  if (ls.get('jj.vd') !== d) countOf('v-' + d, true).then(n => { if (n !== null) ls.set('jj.vd', d); });
+  if (hasGot()) markUser();
+}
+/* 하트: 폰마다 앱 하나에 한 번. 누르면 만든 사람에게도 알림이 간다. */
+function heartBtn(a) {
+  if (!statsNs() || !hasFile(a)) return '';
+  const on = !!ls.get('jj.h.' + a.id), n = HEARTS[a.id];
+  return `<button class="hbtn" id="heart" data-act="heart" aria-pressed="${on}" aria-label="하트">${ic(on ? 'heartOn' : 'heart')}<span>${typeof n === 'number' && n > 0 ? fmt(n) : '하트'}</span></button>`;
+}
+function paintHeart(a, pop) {
+  const b = document.getElementById('heart');
+  if (!b || VIEW !== 'app:' + a.id) return;
+  b.outerHTML = heartBtn(a);
+  if (pop) document.getElementById('heart').classList.add('pop');
+}
+async function giveHeart(a) {
+  if (ME()) return toast('만든 사람 폰에서는 하트가 안 세져요');
+  const k = 'jj.h.' + a.id;
+  if (ls.get(k)) return toast('하트는 한 번만 줄 수 있어요');
+  ls.set(k, '1');
+  HEARTS[a.id] = (HEARTS[a.id] || 0) + 1;
+  paintHeart(a, true);
+  const n = await countOf('h-' + a.id, true);
+  if (n === null) { ls.del(k); HEARTS[a.id] = Math.max(0, HEARTS[a.id] - 1); paintHeart(a); return toast('하트가 안 눌렸어요. 다시 눌러 주세요'); }
+  HEARTS[a.id] = n; paintHeart(a);
+  notify(`${a.name}에 하트 (${devName()})`, 'heart');
 }
 
 /* 잠금 풀기: 링크 # 뒤의 22글자가 키. 서버로는 안 넘어간다. */
@@ -403,22 +519,50 @@ function viewHelp() {
 <h2 class="sec">이럴 땐 이렇게</h2><div class="qa">${qa.map(([q, a]) => `<details><summary>${q}${ic('down')}</summary><p>${a}</p></details>`).join('')}</div>
 ${statsNs() || ntfyTopic() ? `<h2 class="sec">만든 사람용</h2><div class="pad">
 <label class="switch"><span>이 폰은 만든 사람 폰이에요</span><input type="checkbox" id="me"${ME() ? ' checked' : ''}></label>
-<p class="meta" style="white-space:normal">켜 두면 이 폰에서 받은 건 횟수와 알림에서 빠지고, 아래에 앱마다 받은 횟수가 나와요.</p>
+<p class="meta" style="white-space:normal">켜 두면 이 폰은 방문, 다운로드, 하트를 세지 않고 다운로드 알림도 안 보내요. 아래에 들어온 사람 수와 앱마다 받은 횟수가 나와요.</p>
 <div id="counts"></div></div>` : ''}
-<p class="foot">이 링크가 있어야 들어올 수 있어요. 믿을 만한 친구한테만 보내 주세요.${statsNs() || ntfyTopic() ? '<br>받거나 플레이하면 횟수가 세지고 만든 사람에게 알림이 가요. 누가 받았는지는 남지 않아요.' : ''}</p>`;
+<p class="foot">이 링크가 있어야 들어올 수 있어요. 믿을 만한 친구한테만 보내 주세요.${statsNs() || ntfyTopic() ? '<br>들어오거나 받으면 횟수가 세지고, 받거나 하트를 누르면 만든 사람에게 알림이 가요. 누가 그랬는지는 남지 않아요.' : ''}</p>`;
 }
 async function paintCounts() {
   const box = document.getElementById('counts');
   if (!box) return;
   if (!ME() || !statsNs()) { box.innerHTML = ''; return; }
-  box.innerHTML = '<p class="meta">불러오는 중…</p>';
   const list = CAT.apps.filter(hasFile);
-  const vals = await Promise.all(list.map(a => countOf(a.id)));
-  if (!document.getElementById('counts')) return;
-  if (vals.every(v => v === null)) { box.innerHTML = '<p class="meta" style="white-space:normal">지금은 횟수를 못 불러왔어요. 잠시 뒤에 다시 열어 보세요.</p>'; return; }
-  const rows = list.map((a, i) => [a, vals[i]]).sort((x, y) => (y[1] || 0) - (x[1] || 0));
+  const days = [...Array(7)].map((_, i) => kst(6 - i));
+  box.innerHTML = `<div class="dash"><div class="kpi"><div><span>오늘 방문</span><b id="k-today">–</b></div><div><span>전체 방문</span><b id="k-all">–</b></div><div><span>받은 사람</span><b id="k-user">–</b></div></div>
+<div class="bars" id="k-bars">${days.map((d, i) => `<div class="bar${i === 6 ? ' on' : ''}"><em>–</em><i></i><span>${i === 6 ? '오늘' : '일월화수목금토'[new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6))).getUTCDay()]}</span></div>`).join('')}</div>
+<p class="meta" id="k-note">불러오는 중…</p></div><p class="meta" id="k-tot">불러오는 중…</p><div id="k-rows"></div>`;
+  const alive = () => !!document.getElementById('k-rows');
+  const people = n => n === null ? '–' : `${fmt(n)}<small>명</small>`;
+  // 방문 숫자(9번)와 앱별 횟수를 먼저 묻고, 하트는 그 뒤에 묻는다. 10초에 28번까지라 하트는 늦게 올 수 있다.
+  const vDays = Promise.all(days.map(d => countOf('v-' + d))), vAll = countOf('v-all'), vUser = countOf('u-dl');
+  const dls = Promise.all(list.map(a => countOf(a.id)));
+  const hs = list.map(a => countOf('h-' + a.id));
+  Promise.all([vDays, vAll, vUser]).then(([ds, all, user]) => {
+    if (!alive()) return;
+    document.getElementById('k-today').innerHTML = people(ds[6]);
+    document.getElementById('k-all').innerHTML = people(all);
+    document.getElementById('k-user').innerHTML = people(user);
+    const max = Math.max(1, ...ds.map(v => v || 0));
+    document.querySelectorAll('#k-bars .bar').forEach((b, i) => {
+      b.querySelector('em').textContent = ds[i] === null ? '–' : fmt(ds[i]);
+      b.querySelector('i').style.height = Math.max(3, Math.round((ds[i] || 0) / max * 64)) + 'px';
+    });
+    document.getElementById('k-note').textContent = all === null || user === null ? '지금은 방문 수를 못 불러왔어요. 잠시 뒤에 다시 열어 보세요.'
+      : all === 0 ? '아직 들어온 사람이 없어요.'
+      : `들어온 ${fmt(all)}명 중 ${fmt(Math.min(user, all))}명이 받거나 플레이했고, ${fmt(Math.max(0, all - user))}명은 구경만 했어요.`;
+  });
+  const vals = await dls;
+  if (!alive()) return;
+  const tot = document.getElementById('k-tot');
+  if (vals.every(v => v === null)) { tot.textContent = '지금은 횟수를 못 불러왔어요. 잠시 뒤에 다시 열어 보세요.'; return; }
+  vals.forEach((v, i) => { if (v !== null) COUNTS[list[i].id] = v; });
   const total = vals.reduce((s, v) => s + (v || 0), 0);
-  box.innerHTML = `<p class="meta">전부 합쳐 ${total.toLocaleString('ko-KR')}회</p>` + rows.map(([a, v]) => `<div class="cnt-row"><img src="${iconOf(a)}" alt=""><span>${esc(a.name)}</span><b>${v === null ? '–' : v.toLocaleString('ko-KR') + '회'}</b></div>`).join('');
+  tot.textContent = `받은 횟수 전부 합쳐 ${fmt(total)}회`;
+  const order = list.map((a, i) => i).sort((x, y) => (vals[y] || 0) - (vals[x] || 0));
+  document.getElementById('k-rows').innerHTML = order.map(i => `<div class="cnt-row"><img src="${iconOf(list[i])}" alt=""><span>${esc(list[i].name)}</span><em class="hc" id="hc-${i}">…</em><b>${vals[i] === null ? '–' : fmt(vals[i]) + '회'}</b></div>`).join('');
+  hs.forEach((p, i) => p.then(n => { if (n !== null) HEARTS[list[i].id] = n; const el = document.getElementById('hc-' + i); if (el) { el.classList.toggle('zero', !n); el.innerHTML = n === null ? '–' : ic(n ? 'heartOn' : 'heart') + fmt(n); } }));
+  Promise.all(hs).then(hv => { if (alive() && hv.some(v => v !== null)) tot.textContent = `받은 횟수 전부 합쳐 ${fmt(total)}회 · 하트 ${fmt(hv.reduce((s, v) => s + (v || 0), 0))}개`; });
 }
 function viewApp(a) {
   const w = word(a), stats = [];
@@ -434,10 +578,11 @@ function viewApp(a) {
   const perms = Array.isArray(a.perms) ? a.perms : [];
   return `<section class="d-head"><img class="ic" src="${iconOf(a)}" alt=""><div class="t2"><h2>${esc(a.name)}</h2><span class="dev">${esc(CAT.store.owner)}</span><span class="meta">${esc([w, ...tagsOf(a)].join(' · '))}</span></div></section>
 ${stats.length ? `<div class="stats">${stats.map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('')}</div>` : ''}
-<div class="act" id="act">${actHtml(a)}</div>
+<div class="act"><div class="act-in" id="act">${actHtml(a)}</div>${heartBtn(a)}</div>
 ${a.resign && hasFile(a) && !isWeb(a) ? '<p class="warn">이번 버전은 서명이 바뀌어서, 예전 버전이 깔려 있으면 지우고 설치해야 해요. 앱 안 기록이 지워질 수 있어요.</p>' : ''}
 ${shots ? `<div class="rail shots">${shots}</div>` : ''}
 <section class="blk"><h3>이 ${w} 정보</h3><p>${esc(a.desc || a.summary)}</p>${tagsOf(a).length ? `<div class="tags">${tagsOf(a).map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</section>
+${hasFile(a) && ntfyTopic() ? `<section class="blk"><h3>만든 사람에게 한마디</h3><p>버그를 찾았거나 바라는 점이 있으면 편하게 남겨 주세요. 만든 사람 폰으로 바로 알림이 가요.</p><button class="btn sec2 wide" data-act="say">${ic('chat')}한마디 쓰기</button></section>` : ''}
 ${hasFile(a) && (a.changes || []).length ? `<section class="blk"><h3>새로운 기능</h3><p class="meta">${esc(a.version)} · ${day(a.updated)}</p><ul class="clist">${li(a.changes)}</ul></section>` : ''}
 ${perms.length ? `<section class="blk"><h3>필요한 권한</h3>${perms.slice(0, 4).map(permRow).join('')}${perms.length > 4 ? `<details class="more"><summary class="link">${perms.length - 4}개 더 보기</summary>${perms.slice(4).map(permRow).join('')}</details>` : ''}</section>` : ''}
 ${history.length ? `<section class="blk"><details class="fold"><summary><h3>지난 업데이트</h3>${ic('down')}</summary>${history.map(h => `<div class="h-it"><p class="meta">${esc(h.version)} · ${day(h.date)}</p><ul class="clist">${li(h.changes)}</ul></div>`).join('')}</details></section>` : ''}
@@ -539,9 +684,11 @@ async function openPlayer(a) {
   closePlayer();
   const el = document.createElement('div');
   el.className = 'player';
-  el.innerHTML = `<div class="bar"><button class="ibtn" data-act="back" aria-label="나가기">${ic('close')}</button><span>${esc(a.name)}</span></div><div class="wait">불러오는 중…</div>`;
+  el.innerHTML = `<div class="bar"><button class="ibtn" data-act="exitplay" aria-label="나가기">${ic('close')}</button><span>${esc(a.name)}</span></div><div class="wait">불러오는 중…</div>`;
   document.body.append(el); document.body.style.overflow = 'hidden';
-  PLAYER = {id: a.id, el, url: ''};
+  // 게임 안에서 history.pushState를 하면(차트런처럼) 뒤로 가기 한 번이 게임 쪽 기록에 쓰인다. 나가기 버튼은 그걸 건너뛰고 앱 화면으로 바로 간다.
+  const nav = window.navigation, cur = nav && nav.currentEntry, back1 = cur && cur.index > 0 ? nav.entries()[cur.index - 1] : null;
+  PLAYER = {id: a.id, el, url: '', hlen: history.length, key: back1 ? back1.key : ''};
   try {
     const parts = await openFile(a.file.parts);
     if (!PLAYER || PLAYER.el !== el) return;
@@ -552,7 +699,57 @@ async function openPlayer(a) {
     track(a, 'play');
   } catch { const wt = el.querySelector('.wait'); if (wt) wt.textContent = '불러오지 못했어요. 나갔다가 다시 들어와 주세요.'; }
 }
+function exitPlayer() {
+  const p = PLAYER;
+  if (!p || DEPTH <= 0) { closePlayer(); const st = {v: 'app', id: p ? p.id : ''}; if (p) { history.replaceState(st, '', location.href); route(st); } return; }
+  const nav = window.navigation;
+  if (nav && p.key && nav.entries().some(e => e.key === p.key)) { nav.traverseTo(p.key).finished.catch(() => {}); return; }
+  history.go(-(1 + Math.max(0, history.length - p.hlen)));
+}
 function closePlayer() { if (!PLAYER) return; PLAYER.el.remove(); if (PLAYER.url) URL.revokeObjectURL(PLAYER.url); PLAYER = null; document.body.style.overflow = ''; }
+
+/* 한마디 쓰기: 플레이스토어 리뷰 쓰기처럼 전체 화면. 보내기 버튼이 위에 있어서 키보드에 안 가린다. 글은 ntfy로 만든 사람에게만 알림으로 간다. */
+function openSay(a) {
+  if (SAY && SAY.id === a.id) return;
+  closeSay();
+  const el = document.createElement('div');
+  el.className = 'say';
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '한마디 쓰기');
+  el.innerHTML = `<div class="say-bar"><button class="ibtn" data-act="unsay" aria-label="닫기">${ic('close')}</button><b>한마디 쓰기</b><button class="say-send" data-act="send" disabled>보내기</button></div>
+<div class="say-body"><div class="say-app"><img class="ic sm" src="${iconOf(a)}" alt=""><span class="t2"><b>${esc(a.name)}</b><span class="meta">${esc([word(a), a.version].filter(Boolean).join(' · '))}</span></span></div>
+<textarea id="say-text" maxlength="500" placeholder="버그, 바라는 점, 재밌었던 점 뭐든 좋아요" aria-label="한마디"></textarea>
+<p class="say-n"><span id="say-n">0</span>/500</p>
+<input id="say-name" maxlength="20" placeholder="이름 (안 써도 돼요)" autocomplete="nickname" aria-label="이름" value="${esc(ls.get('jj.name') || '')}">
+<p class="meta">보낸 글은 만든 사람 폰에 알림으로 가요. 이름을 안 쓰면 누가 보냈는지 몰라요.</p></div>`;
+  document.body.append(el); document.body.style.overflow = 'hidden';
+  SAY = {id: a.id, el, busy: false};
+  const t = el.querySelector('#say-text'), n = el.querySelector('#say-n'), s = el.querySelector('.say-send');
+  const sync = () => { DRAFT[a.id] = t.value; n.textContent = t.value.length; s.disabled = SAY.busy || !t.value.trim(); };
+  t.value = DRAFT[a.id] || ''; sync();
+  t.addEventListener('input', sync);
+  t.focus();
+}
+function closeSay() { if (!SAY) return; SAY.el.remove(); SAY = null; if (!PLAYER) document.body.style.overflow = ''; }
+function leaveSay(a) { if (DEPTH > 0) history.back(); else { const st = {v: 'app', id: a.id}; history.replaceState(st, '', location.href); route(st); } }
+async function sendSay(a) {
+  if (!SAY || SAY.busy) return;
+  const t = SAY.el.querySelector('#say-text'), nm = SAY.el.querySelector('#say-name'), s = SAY.el.querySelector('.say-send');
+  const text = t.value.trim(), name = nm.value.trim(), topic = ntfyTopic();
+  if (!text || !topic) return;
+  if (Date.now() - lastSay < 15000) return toast('조금 있다가 다시 보내 주세요');
+  if (name) ls.set('jj.name', name); else ls.del('jj.name');
+  SAY.busy = true; s.disabled = true; s.textContent = '보내는 중';
+  const msg = `${text}\n\n— ${[name, devName(), a.version].filter(Boolean).join(' · ')}`;
+  const url = `https://ntfy.sh/${topic}?title=${encodeURIComponent(a.name + ' 한마디')}&tags=speech_balloon`;
+  let ok = false;
+  try { await fetch(url, {method: 'POST', mode: 'no-cors', body: msg}); ok = true; } catch {}
+  if (!SAY || SAY.id !== a.id) return;
+  SAY.busy = false; s.textContent = '보내기';
+  if (!ok) { s.disabled = !t.value.trim(); return toast('못 보냈어요. 인터넷을 확인하고 다시 눌러 주세요'); }
+  lastSay = Date.now(); delete DRAFT[a.id];
+  toast('보냈어요. 고마워요');
+  leaveSay(a);
+}
 
 async function loadShots(a) {
   const list = Array.isArray(a.shots) ? a.shots : [];
@@ -595,10 +792,11 @@ function tab(t) { const st = {v: 'home', tab: t}; if (VIEW.startsWith('home:')) 
 function route(st) {
   st = st && st.v ? st : {v: 'home', tab: savedTab()};
   const a = st.id ? findApp(st.id) : null;
-  if ((st.v === 'app' || st.v === 'play') && !a) st = {v: 'home', tab: savedTab()};
+  if (st.v !== 'home' && !a) st = {v: 'home', tab: savedTab()};
   const key = st.v === 'home' ? 'home:' + (st.tab || 'game') : 'app:' + st.id;
   if (key !== VIEW) render(key, st);
   if (st.v === 'play' && a && hasFile(a)) openPlayer(a); else closePlayer();
+  if (st.v === 'say' && a && hasFile(a) && ntfyTopic()) openSay(a); else closeSay();
   if (st.sheet) { if (!SHEET || SHEET.name !== st.sheet) showSheet(st.sheet, st.sid); } else hideSheet();
 }
 function render(key, st) {
@@ -610,7 +808,10 @@ function render(key, st) {
     app.innerHTML = top(a.name) + `<main class="page detail">${viewApp(a)}</main>`;
     document.body.classList.remove('has-nav');
     loadShots(a);
-    if (hasFile(a) && statsNs()) countOf(a.id).then(n => { if (n !== null) { COUNTS[a.id] = n; paintCount(a); } });
+    if (hasFile(a) && statsNs()) {
+      countOf(a.id).then(n => { if (n !== null) { COUNTS[a.id] = n; paintCount(a); } });
+      countOf('h-' + a.id).then(n => { if (n !== null && !(ls.get('jj.h.' + a.id) && n < (HEARTS[a.id] || 0))) { HEARTS[a.id] = n; paintHeart(a); } });
+    }
   } else {
     const t = ['game', 'app', 'search', 'help'].includes(st.tab) || (st.tab === 'rank' && statsNs()) ? st.tab : 'game';
     if (t === 'game' || t === 'app') ls.set('jj.tab', t);
@@ -620,7 +821,7 @@ function render(key, st) {
     if (t === 'rank') paintRank();
     if (t === 'help') {
       const me = document.getElementById('me');
-      if (me) me.addEventListener('change', () => { if (me.checked) ls.set('jj.me', '1'); else ls.del('jj.me'); toast(me.checked ? '이 폰에서 받은 건 이제 안 세요' : '이 폰에서 받은 것도 세요'); paintCounts(); });
+      if (me) me.addEventListener('change', () => { if (me.checked) ls.set('jj.me', '1'); else ls.del('jj.me'); toast(me.checked ? '이 폰은 이제 안 세요' : '이 폰도 다시 세요'); paintCounts(); });
       paintCounts();
     }
   }
@@ -664,6 +865,11 @@ document.addEventListener('click', e => {
       return;
     case 'close': return closeSheet();
     case 'play': return a && go({v: 'play', id: a.id});
+    case 'exitplay': return exitPlayer();
+    case 'heart': return a && giveHeart(a);
+    case 'say': return a && go({v: 'say', id: a.id});
+    case 'unsay': return a && leaveSay(a);
+    case 'send': return a && sendSay(a);
     case 'ext': location.href = extUrl(); return;
   }
 });
@@ -694,6 +900,7 @@ async function boot() {
   const st = history.state && history.state.sheet ? {...history.state, sheet: ''} : history.state;
   history.replaceState(st, '', location.pathname + location.search + '#' + SECRET);
   route(st);
+  countVisit();
 }
 boot();
 }
