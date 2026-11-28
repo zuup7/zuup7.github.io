@@ -60,6 +60,15 @@ python3 tools/jupjup.py repack                              # 예전에 그대�
 - 테스트: `JJ_KEY=<키> JJ_ROOT=<저장소> gradle -p app :store:testDebugUnitTest`(진짜 카탈로그를 푸는 테스트, 매니페스트 권한 테스트 포함).
 - 앱은 켤 때 업데이트 확인 작업(JobScheduler)을 등록한다. targetSdk 34 이상에서 네트워크 조건이 있는 작업은 `ACCESS_NETWORK_STATE` 권한이 없으면 등록할 때 SecurityException이 나서 앱이 켜지자마자 꺼진다(1.0에서 실제로 났던 문제). 작업 조건을 바꾸면 `ManifestTest`를 같이 맞춘다.
 
+## 댓글
+
+- 앱 화면에 댓글 칸이 있다(최근 3개와 모두 보기, 댓글 전체 화면). 링크를 받은 사람 모두가 보고 쓸 수 있고, 새 댓글은 ntfy로 만든 사람에게 알림이 간다(만든 사람 폰에서 쓴 건 빼고). 같은 폰에서 15초 안에 다시 못 쓴다.
+- 저장은 사용자의 파이어베이스 Realtime Database(무료 Spark 요금제, 싱가포르). 주소와 방 이름(ns)은 카탈로그 안에만 있다(평문으로 커밋하지 않는다).
+- 경로는 `<ns>/<앱 id>/<push id>` = `{n 이름 20자, m 글 500자, t 서버 시간, d 기기}`. 브라우저는 REST로 `GET …/<ns>/<id>.json?orderBy="$key"&limitToLast=200`, 쓰기는 같은 주소에 `POST`.
+- 규칙은 `python3 tools/jupjup.py comments rules`로 뽑아서 콘솔 규칙 탭에 붙여 넣는다. 새로 쓰기만 되고 고치기·지우기는 규칙으로 막혀 있다. 지울 댓글은 파이어베이스 콘솔 데이터 탭에서 지운다.
+- `comments url <주소>`로 켜고 `comments off`로 끈다. `rotate`해도 댓글 방은 그대로라서, 예전 링크로 방 이름을 알아낸 사람은 계속 읽고 쓸 수 있다. 완전히 끊으려면 카탈로그의 ns를 새로 만들고 규칙도 바꿔야 하는데, 그러면 예전 댓글은 안 보인다.
+- 켤 때 점검용 댓글 하나를 `<ns>/__check`에 남겼다. 그런 id의 앱이 없어서 스토어에는 안 보인다.
+
 ## 다운로드 알림과 받은 횟수
 
 - `python3 tools/jupjup.py store --ntfy auto --stats auto`로 켜고, `off`로 끈다. 알림 주제와 횟수 이름공간은 카탈로그 안에만 있다(평문으로 커밋하지 않는다).

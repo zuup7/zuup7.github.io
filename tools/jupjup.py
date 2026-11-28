@@ -825,6 +825,53 @@ def cmd_app_build(args):
     print('다음: python3 tools/jupjup.py upload jupjup', out.relative_to(ROOT))
 
 
+COMMENT_URL = re.compile(r'^https://[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebasedatabase\.app|firebaseio\.com)$')
+
+
+def comment_rules(ns: str) -> str:
+    """파이어베이스 Realtime Database 규칙. 방 이름(ns) 아래 앱마다 새 댓글 쓰기만 된다(고치기·지우기 불가)."""
+    app = '$app.matches(/^[a-z0-9_-]+$/) && $app.length <= 40'
+    return json.dumps({'rules': {ns: {'$app': {'.read': app, '$id': {
+        '.write': '!data.exists() && newData.exists()',
+        '.validate': app + " && newData.hasChildren(['n', 'm', 't'])",
+        'n': {'.validate': 'newData.isString() && newData.val().length >= 1 && newData.val().length <= 20'},
+        'm': {'.validate': 'newData.isString() && newData.val().length >= 1 && newData.val().length <= 500'},
+        't': {'.validate': 'newData.val() === now'},
+        'd': {'.validate': 'newData.isString() && newData.val().length <= 20'},
+        '$other': {'.validate': False}}}}}}, indent=2, ensure_ascii=False)
+
+
+def cmd_comments(args):
+    """댓글 저장소(파이어베이스) 설정. 주소와 방 이름은 카탈로그 안에만 둔다."""
+    secret = get_secret(args)
+    aes = derive(secret)
+    cat = load_cat(aes)
+    st = cat.setdefault('store', {})
+    c = dict(st.get('comments') or {})
+    changed = False
+    if not re.fullmatch(r'[A-Za-z0-9]{8,40}', c.get('ns') or ''):
+        abc = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+        c['ns'] = 'c' + ''.join(secrets.choice(abc) for _ in range(21))
+        c.setdefault('url', '')
+        changed = True
+    if args.action == 'url':
+        u = (args.value or '').strip().rstrip('/')
+        if not COMMENT_URL.match(u):
+            sys.exit('파이어베이스 Realtime Database 주소가 아니에요 (https://…firebasedatabase.app)')
+        c['url'] = u
+        changed = True
+    elif args.action == 'off':
+        c['url'] = ''
+        changed = True
+    if changed:
+        st['comments'] = c
+        save_cat(aes, cat, secret)
+    if args.action == 'rules':
+        print(comment_rules(c['ns']))
+        return
+    print('댓글:', f"켜짐 ({c['url']})" if c.get('url') else '꺼짐 (comments url <주소> 로 켠다)')
+
+
 def cmd_store(args):
     """다운로드 알림(ntfy 주제)과 횟수(abacus 이름공간) 설정."""
     secret = get_secret(args)
@@ -921,6 +968,11 @@ def main():
     p.add_argument('--ntfy', help='ntfy.sh 알림 주제')
     p.add_argument('--stats', help='abacus 횟수 이름공간')
     p.set_defaults(fn=cmd_store)
+
+    p = sub.add_parser('comments', parents=[common], help='댓글 켜기·끄기, 파이어베이스 규칙 보기')
+    p.add_argument('action', nargs='?', default='status', choices=['status', 'url', 'off', 'rules'])
+    p.add_argument('value', nargs='?', help='url 일 때 파이어베이스 Realtime Database 주소')
+    p.set_defaults(fn=cmd_comments)
 
     p = sub.add_parser('app-build', parents=[common], help='줍줍스토어 앱 빌드 (서명, assetlinks.json)')
     p.set_defaults(fn=cmd_app_build)

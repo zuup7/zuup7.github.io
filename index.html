@@ -190,6 +190,17 @@ details>summary::-webkit-details-marker{display:none}
 .say textarea::placeholder,.say input::placeholder{color:var(--sub)}
 .say-n{margin:6px 2px 14px;text-align:right;font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
 .say .meta{margin-top:12px;white-space:normal}
+.c-hd{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.c-hd h3 span{margin-left:2px;color:var(--sub);font-weight:600}
+.c-hd .link{font-size:14px}
+.cmt{display:flex;gap:12px;padding:12px 0 4px}
+.av{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:hsl(var(--h) 75% 92%);color:hsl(var(--h) 50% 34%);font-size:15px;font-weight:700}
+.c-b{flex:1;min-width:0}
+.c-top{display:flex;align-items:baseline;gap:8px}
+.c-top b{font-size:14.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-top span{flex:none;font-size:12.5px;color:var(--sub)}
+.blk .c-b p{margin-top:2px;color:var(--ink);font-size:14.5px;overflow-wrap:anywhere}
+@media (prefers-color-scheme:dark){.av{background:hsl(var(--h) 30% 24%);color:hsl(var(--h) 75% 82%)}}
 .dash{margin:14px 0 4px;padding:16px 16px 12px;border-radius:16px;background:var(--bg2)}
 .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .kpi span{display:block;font-size:12.5px;color:var(--sub)}
@@ -397,7 +408,7 @@ const savedTab = () => ls.get('jj.tab') === 'app' ? 'app' : 'game';
    abacus 키: <앱 id> 받은·플레이 횟수, h-<id> 하트, v-all 들어온 폰, v-YYYYMMDD 그날 들어온 폰, u-dl 받거나 플레이해 본 폰.
    abacus는 IP 하나에 10초 30번까지라, 읽은 값은 1분 기억하고 10.5초에 28번 넘게는 안 보낸다. */
 const COUNTS = {}, HEARTS = {}, CNT = new Map(), SENT = [], DRAFT = {};
-let BLOCK = 0, MARKING = false, SAY = null, lastSay = 0;
+let BLOCK = 0, MARKING = false, SAY = null, lastSay = 0, lastCmt = 0;
 const ME = () => ls.get('jj.me') === '1';
 const statsNs = () => { const v = CAT && CAT.store && CAT.store.stats; return typeof v === 'string' && /^[\w-]{3,64}$/.test(v) ? v : ''; };
 const ntfyTopic = () => { const v = CAT && CAT.store && CAT.store.ntfy; return typeof v === 'string' && /^[\w-]{3,64}$/.test(v) ? v : ''; };
@@ -550,7 +561,7 @@ function have(a) {
 const outdated = a => hasFile(a) && have(a) >= 0 && have(a) < (+a.code || 0);
 const tagsOf = a => Array.isArray(a.tags) ? a.tags : [];
 const findApp = id => CAT.apps.find(x => x.id === id);
-const curApp = () => VIEW.startsWith('app:') ? findApp(VIEW.slice(4)) : null;
+const curApp = () => VIEW.startsWith('app:') ? findApp(VIEW.slice(4)) : VIEW.startsWith('cmts:') ? findApp(VIEW.slice(5)) : null;
 const link = () => location.origin + location.pathname + '#' + SECRET;
 /* 웹에서 스토어 앱으로 링크 키를 넘긴다. 앱이 없으면 크롬이 그냥 스토어로 돌아온다. */
 const appIntent = () => `intent://open?k=${SECRET}#Intent;scheme=jupjup;package=${PKG};S.browser_fallback_url=${encodeURIComponent(link())};end`;
@@ -658,7 +669,7 @@ function viewHelp() {
     ['카톡에서 열었더니 다운로드가 안 돼요', '카톡 안 브라우저에서는 막힐 때가 있어요. 오른쪽 위 메뉴에서 <b>다른 브라우저로 열기</b>를 눌러 크롬에서 열어 주세요.'],
     ['아이폰도 되나요?', 'APK는 안드로이드 전용이라 아이폰에는 설치가 안 돼요. 웹 게임은 아이폰에서도 바로 할 수 있어요.'],
     ['업데이트는 어떻게 해요?', '목록에 <b>업데이트</b> 표시가 붙으면 앱 화면에서 다시 다운로드해서 설치하면 돼요. 보통은 기록이 그대로 남아요.'],
-    ['링크를 잃어버렸어요', '이 브라우저로 한 번 들어왔으면 주소만 쳐도 다시 들어와져요. 다른 폰이면 링크를 다시 받아야 해요.']
+    ['링크를 잃어버렸어요', '이 브라우저로 한 번 들어왔으면 주소만 쳐도 다시 들어와져요. 다른 폰이면 링크를 다시 받아야 해요.'], ...(cmtCfg() ? [['댓글은 누가 볼 수 있어요?', '이 링크를 받은 사람만 볼 수 있어요. 올린 댓글은 고치거나 지울 수 없으니, 지우고 싶은 댓글이 있으면 만든 사람에게 말해 주세요.']] : [])
   ];
   return `<button class="gcard" data-act="guide">${ic('photo')}<span class="t2"><b>사진으로 보는 설치 방법</b><span>다운로드부터 실행까지 한 단계씩 보여 줘요</span></span>${ic('next')}</button>
 <h2 class="sec">처음 설치할 때</h2><ol class="steps pad">
@@ -674,7 +685,7 @@ ${ownerHtml()}
 const qaHtml = qa => `<h2 class="sec">이럴 땐 이렇게</h2><div class="qa">${qa.map(([q, a]) => `<details><summary>${q}${ic('down')}</summary><p>${a}</p></details>`).join('')}</div>`;
 const ownerHtml = () => statsNs() || ntfyTopic() ? `<h2 class="sec">만든 사람용</h2><div class="pad">
 <label class="switch"><span>이 폰은 만든 사람 폰이에요</span><input type="checkbox" id="me"${ME() ? ' checked' : ''}></label>
-<p class="meta" style="white-space:normal">켜 두면 이 폰은 방문, 다운로드, 하트를 세지 않고 다운로드 알림도 안 보내요. 아래에 들어온 사람 수와 앱마다 받은 횟수가 나와요.</p>
+<p class="meta" style="white-space:normal">켜 두면 이 폰은 방문, 다운로드, 하트를 세지 않고 다운로드 알림도 안 보내요. 아래에 들어온 사람 수와 앱마다 받은 횟수가 나와요.${cmtCfg() && ME() ? ' 지우고 싶은 댓글은 파이어베이스 콘솔의 Realtime Database 데이터 탭에서 지우면 돼요.' : ''}</p>
 <div id="counts"></div></div>` : '';
 /* 앱 안의 도움말: 다운로드·파일 찾기 대신 앱이 바로 설치하는 순서로 안내한다. */
 function notifyOn() { try { return typeof NATIVE.notifyOn === 'function' ? !!NATIVE.notifyOn() : null; } catch { return null; } }
@@ -685,7 +696,7 @@ function viewHelpApp() {
     ['Play 프로텍트 경고가 떠요', '플레이스토어에 없는 앱이라 뜨는 거예요. <b>세부정보 더보기</b>를 펼치고 <b>무시하고 설치</b>(폰에 따라 <b>그래도 설치</b>)를 누르면 돼요. 앱을 검사할지 물어보면 검사해도 괜찮아요.'],
     ['서명이 다르다고 나와요', '예전에 다른 곳에서 받은 버전이 깔려 있어서 그래요. 원래 앱을 지우고 다시 설치해 주세요. 지우면 앱 안에 저장된 기록이 사라질 수 있어요.'],
     ['업데이트는 어떻게 해요?', '새 버전이 올라오면 알림이 와요. 알림을 누르거나 목록 맨 위 <b>업데이트</b>를 누르면 돼요. 보통은 앱 안 기록이 그대로 남아요.'],
-    ['링크를 또 받아야 하나요?', '아니요. 한 번 들어오면 앱이 링크를 기억해서 다음부터는 그냥 열면 돼요. 링크가 바뀌면 새 링크를 한 번 눌러 주세요.']
+    ['링크를 또 받아야 하나요?', '아니요. 한 번 들어오면 앱이 링크를 기억해서 다음부터는 그냥 열면 돼요. 링크가 바뀌면 새 링크를 한 번 눌러 주세요.'], ...(cmtCfg() ? [['댓글은 누가 볼 수 있어요?', '이 링크를 받은 사람만 볼 수 있어요. 올린 댓글은 고치거나 지울 수 없으니, 지우고 싶은 댓글이 있으면 만든 사람에게 말해 주세요.']] : [])
   ];
   const st = nstat();
   return `<button class="gcard" data-act="guide">${ic('photo')}<span class="t2"><b>사진으로 보는 설치 방법</b><span>설치 버튼부터 실행까지 한 단계씩 보여 줘요</span></span>${ic('next')}</button>
@@ -804,7 +815,8 @@ ${!NATIVE && isSelf(a) && hasFile(a) && isAndroid ? `<p class="alt">이미 깔�
 ${a.resign && hasFile(a) && !isWeb(a) ? '<p class="warn">이번 버전은 서명이 바뀌어서, 예전 버전이 깔려 있으면 지우고 설치해야 해요. 앱 안 기록이 지워질 수 있어요.</p>' : ''}
 ${shots ? `<div class="rail shots">${shots}</div>` : ''}
 <section class="blk"><h3>이 ${w} 정보</h3><p>${esc(a.desc || a.summary)}</p>${tagsOf(a).length ? `<div class="tags">${tagsOf(a).map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</section>
-${hasFile(a) && ntfyTopic() ? `<section class="blk"><h3>만든 사람에게 한마디</h3><p>버그를 찾았거나 바라는 점이 있으면 편하게 남겨 주세요. 만든 사람 폰으로 바로 알림이 가요.</p><button class="btn sec2 wide" data-act="say">${ic('chat')}한마디 쓰기</button></section>` : ''}
+${hasFile(a) && cmtCfg() ? `<section class="blk" id="cmts">${cmtBlock(a, 3)}</section>` : ''}
+${hasFile(a) && ntfyTopic() ? `<section class="blk"><h3>만든 사람에게 한마디</h3><p>버그를 찾았거나 바라는 점이 있으면 편하게 남겨 주세요. ${cmtCfg() ? '댓글과 달리 만든 사람 폰으로만 가요.' : '만든 사람 폰으로 바로 알림이 가요.'}</p><button class="btn sec2 wide" data-act="say">${ic('chat')}한마디 쓰기</button></section>` : ''}
 ${hasFile(a) && (a.changes || []).length ? `<section class="blk"><h3>새로운 기능</h3><p class="meta">${esc(a.version)} · ${day(a.updated)}</p><ul class="clist">${li(a.changes)}</ul></section>` : ''}
 ${perms.length ? `<section class="blk"><h3>필요한 권한</h3>${perms.slice(0, 4).map(permRow).join('')}${perms.length > 4 ? `<details class="more"><summary class="link">${perms.length - 4}개 더 보기</summary>${perms.slice(4).map(permRow).join('')}</details>` : ''}</section>` : ''}
 ${history.length ? `<section class="blk"><details class="fold"><summary><h3>지난 업데이트</h3>${ic('down')}</summary>${history.map(h => `<div class="h-it"><p class="meta">${esc(h.version)} · ${day(h.date)}</p><ul class="clist">${li(h.changes)}</ul></div>`).join('')}</details></section>` : ''}
@@ -1073,31 +1085,42 @@ function exitPlayer() {
 }
 function closePlayer() { if (!PLAYER) return; PLAYER.el.remove(); if (PLAYER.url) URL.revokeObjectURL(PLAYER.url); PLAYER = null; document.body.style.overflow = ''; }
 
-/* 한마디 쓰기: 플레이스토어 리뷰 쓰기처럼 전체 화면. 보내기 버튼이 위에 있어서 키보드에 안 가린다. 글은 ntfy로 만든 사람에게만 알림으로 간다. */
-function openSay(a) {
-  if (SAY && SAY.id === a.id) return;
+/* 한마디·댓글 쓰기: 플레이스토어 리뷰 쓰기처럼 전체 화면. 보내기 버튼이 위에 있어서 키보드에 안 가린다.
+   한마디는 ntfy로 만든 사람에게만 알림으로 가고, 댓글은 파이어베이스에 올라가서 링크 받은 사람 모두에게 보인다. */
+const SAYK = {
+  say: {title: '한마디 쓰기', send: '보내기', ph: '버그, 바라는 점, 재밌었던 점 뭐든 좋아요', name: '이름 (안 써도 돼요)', note: '보낸 글은 만든 사람 폰에 알림으로 가요. 이름을 안 쓰면 누가 보냈는지 몰라요.'},
+  cmt: {title: '댓글 쓰기', send: '올리기', ph: '해 본 느낌, 꿀팁, 하고 싶은 말을 남겨 주세요', name: '이름 (안 쓰면 익명)', note: '댓글은 이 링크를 받은 사람 모두에게 보여요. 올린 다음에는 고치거나 지울 수 없어요.'}
+};
+function openSay(a, kind = 'say') {
+  if (SAY && SAY.id === a.id && SAY.kind === kind) return;
   closeSay();
+  const k = SAYK[kind], dk = kind + ':' + a.id;
   const el = document.createElement('div');
   el.className = 'say';
-  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '한마디 쓰기');
-  el.innerHTML = `<div class="say-bar"><button class="ibtn" data-act="unsay" aria-label="닫기">${ic('close')}</button><b>한마디 쓰기</b><button class="say-send" data-act="send" disabled>보내기</button></div>
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', k.title);
+  el.innerHTML = `<div class="say-bar"><button class="ibtn" data-act="unsay" aria-label="닫기">${ic('close')}</button><b>${k.title}</b><button class="say-send" data-act="send" disabled>${k.send}</button></div>
 <div class="say-body"><div class="say-app"><img class="ic sm" src="${iconOf(a)}" alt=""><span class="t2"><b>${esc(a.name)}</b><span class="meta">${esc([word(a), a.version].filter(Boolean).join(' · '))}</span></span></div>
-<textarea id="say-text" maxlength="500" placeholder="버그, 바라는 점, 재밌었던 점 뭐든 좋아요" aria-label="한마디"></textarea>
+<textarea id="say-text" maxlength="500" placeholder="${k.ph}" aria-label="${kind === 'cmt' ? '댓글' : '한마디'}"></textarea>
 <p class="say-n"><span id="say-n">0</span>/500</p>
-<input id="say-name" maxlength="20" placeholder="이름 (안 써도 돼요)" autocomplete="nickname" aria-label="이름" value="${esc(ls.get('jj.name') || '')}">
-<p class="meta">보낸 글은 만든 사람 폰에 알림으로 가요. 이름을 안 쓰면 누가 보냈는지 몰라요.</p></div>`;
+<input id="say-name" maxlength="20" placeholder="${k.name}" autocomplete="nickname" aria-label="이름" value="${esc(ls.get('jj.name') || '')}">
+<p class="meta">${k.note}</p></div>`;
   document.body.append(el); document.body.style.overflow = 'hidden';
-  SAY = {id: a.id, el, busy: false};
+  SAY = {id: a.id, kind, el, busy: false};
   const t = el.querySelector('#say-text'), n = el.querySelector('#say-n'), s = el.querySelector('.say-send');
-  const sync = () => { DRAFT[a.id] = t.value; n.textContent = t.value.length; s.disabled = SAY.busy || !t.value.trim(); };
-  t.value = DRAFT[a.id] || ''; sync();
+  const sync = () => { DRAFT[dk] = t.value; n.textContent = t.value.length; s.disabled = SAY.busy || !t.value.trim(); };
+  t.value = DRAFT[dk] || ''; sync();
   t.addEventListener('input', sync);
   t.focus();
 }
 function closeSay() { if (!SAY) return; SAY.el.remove(); SAY = null; if (!PLAYER) document.body.style.overflow = ''; }
-function leaveSay(a) { if (DEPTH > 0) history.back(); else { const st = {v: 'app', id: a.id}; history.replaceState(st, '', location.href); route(st); } }
+function leaveSay(a) {
+  if (DEPTH > 0) return history.back();
+  const st = history.state && history.state.from === 'cmts' ? {v: 'cmts', id: a.id} : {v: 'app', id: a.id};
+  history.replaceState(st, '', location.href); route(st);
+}
 async function sendSay(a) {
   if (!SAY || SAY.busy) return;
+  if (SAY.kind === 'cmt') return sendComment(a);
   const t = SAY.el.querySelector('#say-text'), nm = SAY.el.querySelector('#say-name'), s = SAY.el.querySelector('.say-send');
   const text = t.value.trim(), name = nm.value.trim(), topic = ntfyTopic();
   if (!text || !topic) return;
@@ -1111,9 +1134,85 @@ async function sendSay(a) {
   if (!SAY || SAY.id !== a.id) return;
   SAY.busy = false; s.textContent = '보내기';
   if (!ok) { s.disabled = !t.value.trim(); return toast('못 보냈어요. 인터넷을 확인하고 다시 눌러 주세요'); }
-  lastSay = Date.now(); delete DRAFT[a.id];
+  lastSay = Date.now(); delete DRAFT['say:' + a.id];
   toast('보냈어요. 고마워요');
   leaveSay(a);
+}
+
+/* 댓글: 파이어베이스 Realtime Database(REST)에 앱마다 쌓는다. 방 이름(ns)과 주소는 카탈로그 안에만 있어서 링크 없는 사람은 못 찾는다.
+   규칙(tools/jupjup.py comments rules)으로 새로 쓰기만 되고 고치기·지우기는 막혀 있다. 지우는 건 파이어베이스 콘솔에서 한다. */
+const CMTS = new Map();
+const cmtCfg = () => { const c = CAT && CAT.store && CAT.store.comments; return c && /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebasedatabase\.app|firebaseio\.com)$/.test(c.url || '') && /^[A-Za-z0-9]{8,40}$/.test(c.ns || '') ? c : null; };
+const cmtUrl = (a, q = '') => { const c = cmtCfg(); return `${c.url}/${c.ns}/${encodeURIComponent(a.id)}.json${q}`; };
+async function loadComments(a, fresh) {
+  if (!cmtCfg()) return;
+  const old = CMTS.get(a.id);
+  if (old && old.list && !fresh && Date.now() - old.at < 30e3) return;
+  try {
+    const r = await fetch(cmtUrl(a, '?orderBy=%22%24key%22&limitToLast=200'), {cache: 'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    const list = Object.entries(j && typeof j === 'object' ? j : {})
+      .filter(([, v]) => v && typeof v.m === 'string' && v.m.trim())
+      .map(([k, v]) => ({k, n: String(v.n || '').trim().slice(0, 20) || '익명', m: v.m.slice(0, 500), t: +v.t || 0}))
+      .sort((x, y) => x.k < y.k ? 1 : -1);
+    CMTS.set(a.id, {list, at: Date.now()});
+  } catch { if (!old || !old.list) CMTS.set(a.id, {list: null, at: Date.now()}); }
+}
+function since(t) {
+  if (!t) return '';
+  const s = (Date.now() - t) / 1000;
+  if (s < 60) return '방금';
+  if (s < 3600) return Math.floor(s / 60) + '분 전';
+  if (s < 86400) return Math.floor(s / 3600) + '시간 전';
+  if (s < 7 * 86400) return Math.floor(s / 86400) + '일 전';
+  const d = new Date(t);
+  return d.getFullYear() === new Date().getFullYear() ? `${d.getMonth() + 1}월 ${d.getDate()}일` : `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
+}
+const hue = n => [...n].reduce((h, c) => (h * 31 + c.codePointAt(0)) % 360, 7);
+const cmtItem = c => `<div class="cmt"><span class="av" style="--h:${hue(c.n)}" aria-hidden="true">${esc([...c.n][0] || '?')}</span><div class="c-b"><div class="c-top"><b>${esc(c.n)}</b><span>${since(c.t)}</span></div><p>${esc(c.m)}</p></div></div>`;
+/* max가 있으면 앱 화면용(최근 몇 개와 모두 보기), 없으면 댓글 전체 화면용. */
+function cmtBlock(a, max) {
+  const s = CMTS.get(a.id), list = s && s.list;
+  const write = `<button class="btn sec2 wide" data-act="cwrite">${ic('chat')}댓글 쓰기</button>`;
+  const head = `<div class="c-hd"><h3>댓글${list && list.length ? `<span>${fmt(list.length)}${list.length >= 200 ? '+' : ''}</span>` : ''}</h3>${max && list && list.length > max ? '<button class="link" data-act="allc">모두 보기</button>' : ''}</div>`;
+  let body;
+  if (!s) body = '<p class="meta">댓글을 불러오는 중이에요</p>';
+  else if (!list) body = '<p class="meta">댓글을 못 불러왔어요. <button class="link" data-act="cretry">다시 시도</button></p>';
+  else if (!list.length) body = '<p class="meta">아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</p>';
+  else body = (max ? list.slice(0, max) : list).map(cmtItem).join('');
+  return max ? head + body + write : head + write + body;
+}
+function paintComments(a) {
+  const el = document.getElementById('cmts');
+  if (el && (VIEW === 'app:' + a.id || VIEW === 'cmts:' + a.id)) el.innerHTML = cmtBlock(a, VIEW.startsWith('app:') ? 3 : 0);
+}
+function viewComments(a) {
+  return `<div class="say-app pad" style="margin:14px 0 0"><img class="ic sm" src="${iconOf(a)}" alt=""><span class="t2"><b>${esc(a.name)}</b><span class="meta">${esc([word(a), a.version].filter(Boolean).join(' · '))}</span></span></div><section class="blk" id="cmts" style="padding-top:8px">${cmtBlock(a, 0)}</section>`;
+}
+async function sendComment(a) {
+  const t = SAY.el.querySelector('#say-text'), nm = SAY.el.querySelector('#say-name'), s = SAY.el.querySelector('.say-send');
+  const text = t.value.trim(), name = nm.value.trim();
+  if (!text || !cmtCfg()) return;
+  if (Date.now() - lastCmt < 15000) return toast('조금 있다가 다시 올려 주세요');
+  if (name) ls.set('jj.name', name); else ls.del('jj.name');
+  SAY.busy = true; s.disabled = true; s.textContent = '올리는 중';
+  let key = '';
+  try {
+    const r = await fetch(cmtUrl(a), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({n: name || '익명', m: text, t: {'.sv': 'timestamp'}, d: devName()})});
+    const j = r.ok ? await r.json() : null;
+    key = j && typeof j.name === 'string' ? j.name : '';
+  } catch {}
+  if (!SAY || SAY.id !== a.id) return;
+  SAY.busy = false; s.textContent = SAYK.cmt.send;
+  if (!key) { s.disabled = !t.value.trim(); return toast('못 올렸어요. 인터넷을 확인하고 다시 눌러 주세요'); }
+  lastCmt = Date.now(); delete DRAFT['cmt:' + a.id];
+  const old = CMTS.get(a.id);
+  CMTS.set(a.id, {list: [{k: key, n: name || '익명', m: text, t: Date.now()}, ...((old && old.list) || []).filter(c => c.k !== key)], at: Date.now()});
+  if (!ME()) notify(`${name || '익명'}: ${text}`, 'speech_balloon', `${a.name} 새 댓글`);
+  toast('댓글을 올렸어요');
+  leaveSay(a);
+  paintComments(a);
 }
 
 async function loadShots(a) {
@@ -1158,10 +1257,13 @@ function route(st) {
   st = st && st.v ? st : {v: 'home', tab: savedTab()};
   const a = st.id ? findApp(st.id) : null;
   if (st.v !== 'home' && st.v !== 'guide' && !a) st = {v: 'home', tab: savedTab()};
-  const key = st.v === 'home' ? 'home:' + (st.tab || 'game') : st.v === 'guide' ? 'guide' : 'app:' + st.id;
+  const onCmts = st.v === 'cmts' || (st.v === 'cmt' && st.from === 'cmts');
+  const key = st.v === 'home' ? 'home:' + (st.tab || 'game') : st.v === 'guide' ? 'guide' : (onCmts ? 'cmts:' : 'app:') + st.id;
   if (key !== VIEW) render(key, st);
   if (st.v === 'play' && a && hasFile(a)) openPlayer(a); else closePlayer();
-  if (st.v === 'say' && a && hasFile(a) && ntfyTopic()) openSay(a); else closeSay();
+  if (st.v === 'say' && a && hasFile(a) && ntfyTopic()) openSay(a, 'say');
+  else if (st.v === 'cmt' && a && hasFile(a) && cmtCfg()) openSay(a, 'cmt');
+  else closeSay();
   if (st.sheet) { if (!SHEET || SHEET.name !== st.sheet) showSheet(st.sheet, st.sid); } else hideSheet();
 }
 function render(key, st) {
@@ -1171,11 +1273,17 @@ function render(key, st) {
   if (key === 'guide') {
     app.innerHTML = top('설치 방법') + `<main class="page detail">${viewGuide()}</main>`;
     document.body.classList.remove('has-nav');
+  } else if (key.startsWith('cmts:')) {
+    const a = findApp(st.id);
+    app.innerHTML = top('댓글') + `<main class="page detail">${viewComments(a)}</main>`;
+    document.body.classList.remove('has-nav');
+    loadComments(a, true).then(() => paintComments(a));
   } else if (key.startsWith('app:')) {
     const a = findApp(st.id);
     app.innerHTML = top(a.name) + `<main class="page detail">${viewApp(a)}</main>`;
     document.body.classList.remove('has-nav');
     loadShots(a);
+    if (hasFile(a) && cmtCfg()) loadComments(a).then(() => paintComments(a));
     if (hasFile(a) && statsNs()) {
       countOf(a.id).then(n => { if (n !== null) { COUNTS[a.id] = n; paintCount(a); } });
       countOf('h-' + a.id).then(n => { if (n !== null && !(ls.get('jj.h.' + a.id) && n < (HEARTS[a.id] || 0))) { HEARTS[a.id] = n; paintHeart(a); } });
@@ -1259,6 +1367,9 @@ document.addEventListener('click', e => {
     case 'nset': try { NATIVE && NATIVE.notifySettings(); } catch {} return;
     case 'nopromo': { ls.set('jj.promo', '1'); const pr = document.getElementById('promo'); if (pr) pr.remove(); return; }
     case 'say': return a && go({v: 'say', id: a.id});
+    case 'cwrite': return a && go({v: 'cmt', id: a.id, from: VIEW.startsWith('cmts:') ? 'cmts' : ''});
+    case 'allc': return a && go({v: 'cmts', id: a.id});
+    case 'cretry': if (!a) return; CMTS.delete(a.id); paintComments(a); return loadComments(a, true).then(() => paintComments(a));
     case 'unsay': return a && leaveSay(a);
     case 'send': return a && sendSay(a);
     case 'ext': location.href = extUrl(); return;
