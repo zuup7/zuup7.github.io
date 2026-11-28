@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.zuup7.jupjup",
+      "sha256_cert_fingerprints": [
+        "37:46:37:FC:C3:C6:16:D5:D9:03:41:02:56:17:0A:31:4A:E4:B0:31:22:8B:58:0E:5F:22:76:90:F4:00:FB:69"
+      ]
+    }
+  }
+]

@@ -316,6 +316,27 @@ details>summary::-webkit-details-marker{display:none}
 .player .ibtn:active{background:#222}
 .player iframe{flex:1;width:100%;border:0;background:#000}
 .player .wait{flex:1;display:grid;place-items:center;color:#aaa;padding:24px;text-align:center}
+.upd{margin:14px 16px 0;padding:6px 0 6px;border:1px solid var(--line);border-radius:18px}
+.upd-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:8px 16px 4px}
+.upd-hd b{font-size:16px;font-weight:750;letter-spacing:-.02em}
+.upd-hd span{font-size:13px;color:var(--sub)}
+.up-row{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 16px}
+.up-row .t2{cursor:pointer}
+.btn.sm{flex:none;height:36px;padding:0 16px;border-radius:18px;font-size:14px}
+.up-p{display:inline-block;min-width:76px;text-align:center;font-size:13.5px;font-weight:700;color:var(--soft-ink);font-variant-numeric:tabular-nums}
+.promo{display:flex;align-items:center;gap:12px;margin:14px 16px 0;padding:12px 4px 12px 14px;border-radius:18px;background:var(--soft)}
+.promo .t2 b{font-size:15px;white-space:normal}
+.promo .t2 span{font-size:13px;color:var(--ink2)}
+.promo .ibtn{width:36px;height:36px;color:var(--sub)}
+.promo .ibtn svg{width:20px;height:20px}
+.alt{margin:10px 20px 0;text-align:center;font-size:13.5px;color:var(--sub)}
+.paste{display:flex;flex-direction:column;gap:10px;width:min(100%,340px);margin-top:22px}
+.paste input{height:48px;padding:0 16px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);color:var(--ink);font:inherit;font-size:15px}
+.lock .paste .btn{margin-top:0}
+.lock .hint{margin-top:14px;font-size:13px;color:var(--sub)}
+.set-row{display:flex;align-items:center;gap:12px;padding:10px 0}
+.set-row .t2 b{white-space:normal}
+.set-row .meta{white-space:normal}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -333,7 +354,10 @@ const isIOS = /iPhone|iPad|iPod/i.test(UA) || (/Macintosh/.test(UA) && navigator
 const isAndroid = /Android/i.test(UA);
 const inKakao = /KAKAOTALK/i.test(UA);
 let GALAXY = /SamsungBrowser|; SM-[A-Z0-9]/i.test(UA) ? true : null;
-const inApp = inKakao || /Instagram|FBAN|FBAV|FB_IAB|Line\/|NAVER\(inapp|everytimeApp|DaumApps|; wv\)/i.test(UA);
+/* 줍줍스토어 안드로이드 앱 안에서 열리면 window.JJApp 이 있다. 앱이 직접 받아서 설치하고, 깔린 버전을 알려 준다. */
+const NATIVE = (() => { try { const j = window.JJApp; return j && typeof j.install === 'function' && typeof j.installed === 'function' ? j : null; } catch { return null; } })();
+const PKG = 'io.github.zuup7.jupjup';
+const inApp = !NATIVE && (inKakao || /Instagram|FBAN|FBAV|FB_IAB|Line\/|NAVER\(inapp|everytimeApp|DaumApps|; wv\)/i.test(UA));
 const SDK = {19: '4.4', 21: '5.0', 22: '5.1', 23: '6.0', 24: '7.0', 25: '7.1', 26: '8.0', 27: '8.1', 28: '9', 29: '10', 30: '11', 31: '12', 32: '12L', 33: '13', 34: '14', 35: '15', 36: '16'};
 const P = {
   back: 'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
@@ -377,7 +401,7 @@ let BLOCK = 0, MARKING = false, SAY = null, lastSay = 0;
 const ME = () => ls.get('jj.me') === '1';
 const statsNs = () => { const v = CAT && CAT.store && CAT.store.stats; return typeof v === 'string' && /^[\w-]{3,64}$/.test(v) ? v : ''; };
 const ntfyTopic = () => { const v = CAT && CAT.store && CAT.store.ntfy; return typeof v === 'string' && /^[\w-]{3,64}$/.test(v) ? v : ''; };
-const devName = () => isIOS ? '아이폰' : isAndroid ? '안드로이드' : '컴퓨터';
+const devName = () => NATIVE ? '줍줍스토어 앱' : isIOS ? '아이폰' : isAndroid ? '안드로이드' : '컴퓨터';
 const kst = (back = 0) => new Date(Date.now() + 324e5 - back * 864e5).toISOString().slice(0, 10).replace(/-/g, '');
 const fmt = n => n.toLocaleString('ko-KR');
 function slot() {
@@ -514,22 +538,35 @@ const iconOf = a => /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(
 const hasFile = a => !!(a.file && Array.isArray(a.file.parts) && a.file.parts.length);
 const isWeb = a => a.type === 'web';
 const word = a => a.kind === 'game' ? '게임' : '앱';
+const isSelf = a => a.package === PKG;
+const listed = a => !(NATIVE && isSelf(a));
+/* 앱 안에서만: 깔린 버전 코드(없으면 -1). 그릴 때마다 묻지 않게 기억해 두고, 앱으로 돌아오거나 설치가 끝나면 잊는다. */
+const HAVE = new Map();
+function have(a) {
+  if (!NATIVE || !a.package || isWeb(a)) return -1;
+  if (!HAVE.has(a.package)) { let v = -1; try { v = Number(NATIVE.installed(String(a.package))); } catch {} HAVE.set(a.package, Number.isFinite(v) ? v : -1); }
+  return HAVE.get(a.package);
+}
+const outdated = a => hasFile(a) && have(a) >= 0 && have(a) < (+a.code || 0);
 const tagsOf = a => Array.isArray(a.tags) ? a.tags : [];
 const findApp = id => CAT.apps.find(x => x.id === id);
 const curApp = () => VIEW.startsWith('app:') ? findApp(VIEW.slice(4)) : null;
 const link = () => location.origin + location.pathname + '#' + SECRET;
+/* 웹에서 스토어 앱으로 링크 키를 넘긴다. 앱이 없으면 크롬이 그냥 스토어로 돌아온다. */
+const appIntent = () => `intent://open?k=${SECRET}#Intent;scheme=jupjup;package=${PKG};S.browser_fallback_url=${encodeURIComponent(link())};end`;
 const extUrl = () => 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
 
 function badge(a) {
   if (!hasFile(a)) return '';
+  if (NATIVE && outdated(a)) return '<span class="chip">업데이트</span>';
   if (a.added && ago(a.added) < 7) return '<span class="chip">새로 나옴</span>';
-  if (a.updated && ago(a.updated) < 7 && (a.history || []).length) return '<span class="chip">업데이트</span>';
+  if (!NATIVE && a.updated && ago(a.updated) < 7 && (a.history || []).length) return '<span class="chip">업데이트</span>';
   return '';
 }
 function metaLine(a) {
   const bits = [];
   if (tagsOf(a).length) bits.push(tagsOf(a).slice(0, 2).join(' · '));
-  bits.push(!hasFile(a) ? '곧 올라와요' : isWeb(a) ? '웹에서 바로' : mb(a.size));
+  bits.push(!hasFile(a) ? '곧 올라와요' : isWeb(a) ? '웹에서 바로' : have(a) >= 0 ? '설치됨' : mb(a.size));
   return esc(bits.join(' · '));
 }
 const row = a => `<button class="row" data-open="${esc(a.id)}"><img class="ic" src="${iconOf(a)}" alt=""><span class="t2"><b>${esc(a.name)}${badge(a)}</b><span class="one">${esc(a.summary)}</span><span class="meta">${metaLine(a)}</span></span></button>`;
@@ -545,16 +582,36 @@ function nav(t) {
     .map(([k, l, i]) => `<button data-tab="${k}"${k === t ? ' aria-current="page"' : ''}><span class="pill">${ic(i)}</span>${l}</button>`).join('') + '</nav>';
 }
 function notes() {
+  if (NATIVE) return '';
   let h = '';
   if (inApp && isAndroid) h += `<div class="note">${ic('info')}<span>앱 안에서 열린 화면이라 다운로드가 막힐 수 있어요. ${inKakao ? '<button class="link" data-act="ext">크롬으로 열기</button>' : '오른쪽 위 메뉴에서 <b>다른 브라우저로 열기</b>를 눌러 주세요.'}</span></div>`;
   if (isIOS) h += `<div class="note">${ic('info')}<span>아이폰에는 APK를 설치할 수 없어요.${CAT.apps.some(a => isWeb(a) && hasFile(a)) ? ' 웹 게임은 바로 할 수 있어요.' : ''}</span></div>`;
   return h;
 }
+/* 앱 안에서: 깔아 둔 앱 중 새 버전이 올라온 것. 플레이스토어 업데이트 목록처럼 바로 누를 수 있다. */
+function updCard() {
+  if (!NATIVE) return '';
+  const list = CAT.apps.filter(a => !isWeb(a) && outdated(a));
+  if (!list.length) return '';
+  return `<section class="upd" id="upd"><div class="upd-hd"><b>업데이트 ${list.length}개</b><span>깔아 둔 앱의 새 버전</span></div>${list.map(a => `<div class="up-row"><img class="ic sm" src="${iconOf(a)}" alt=""><span class="t2" data-open="${esc(a.id)}"><b>${esc(a.name)}</b><span class="meta">새 버전 ${esc(a.version)} · ${mb(a.size)}</span></span><span data-ib="${esc(a.id)}">${miniBtn(a)}</span></div>`).join('')}</section>`;
+}
+function miniBtn(a) {
+  const s = INST[a.id];
+  if (s && s.s === 'progress') return `<span class="up-p">${Math.floor(s.p * 100)}%</span>`;
+  if (s && s.s !== 'stale') return '<span class="up-p">설치 중</span>';
+  return `<button class="btn pri sm" data-inst="${esc(a.id)}">업데이트</button>`;
+}
+/* 안드로이드 브라우저로 들어온 사람에게 스토어 앱을 알려 준다. 닫으면 다시 안 띄운다. */
+function promo() {
+  const s = CAT.apps.find(a => isSelf(a) && hasFile(a));
+  if (NATIVE || !s || !isAndroid || ls.get('jj.promo')) return '';
+  return `<div class="promo" id="promo"><img class="ic sm" src="${iconOf(s)}" alt=""><span class="t2"><b>줍줍스토어 앱이 나왔어요</b><span>설치는 버튼 한 번이면 되고, 새 버전이 나오면 알려 줘요</span></span><button class="btn pri sm" data-open="${esc(s.id)}">받기</button><button class="ibtn" data-act="nopromo" aria-label="닫기">${ic('close')}</button></div>`;
+}
 function viewList(kind) {
-  const all = CAT.apps.filter(a => (a.kind === 'game' ? 'game' : 'app') === kind).sort((a, b) => hasFile(b) - hasFile(a));
+  const all = CAT.apps.filter(a => listed(a) && (a.kind === 'game' ? 'game' : 'app') === kind).sort((a, b) => hasFile(b) - hasFile(a));
   const w = kind === 'game' ? '게임' : '앱';
   const fresh = all.filter(hasFile).sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || ''))).slice(0, 5);
-  return notes()
+  return notes() + updCard() + promo()
     + (fresh.length >= 2 ? `<h2 class="sec">최근 올라온 ${w}</h2><div class="rail">${fresh.map(feat).join('')}</div>` : '')
     + `<h2 class="sec">전체 ${w} <small>${all.length}</small></h2><div class="list">${all.map(row).join('') || `<p class="empty">아직 올라온 ${w}이 없어요</p>`}</div>`
     + `<p class="foot">${esc(CAT.store.owner)}이 직접 만든 ${w}만 모아 놨어요</p>`;
@@ -568,7 +625,7 @@ function viewRank() {
 async function paintRank() {
   const box = document.getElementById('rank');
   if (!box) return;
-  const list = CAT.apps.filter(a => hasFile(a) && (RANKF === 'all' || (a.kind === 'game' ? 'game' : 'app') === RANKF));
+  const list = CAT.apps.filter(a => listed(a) && hasFile(a) && (RANKF === 'all' || (a.kind === 'game' ? 'game' : 'app') === RANKF));
   const vals = await Promise.all(list.map(a => countOf(a.id)));
   list.forEach((a, i) => { if (vals[i] !== null) COUNTS[a.id] = vals[i]; });
   if (!document.getElementById('rank')) return;
@@ -587,10 +644,12 @@ function runSearch(q) {
   const res = document.getElementById('res');
   if (!res) return;
   q = q.trim().toLowerCase();
-  const hits = q ? CAT.apps.filter(a => [a.name, a.summary, a.desc, ...tagsOf(a)].join(' ').toLowerCase().includes(q)) : CAT.apps;
+  const all = CAT.apps.filter(listed);
+  const hits = q ? all.filter(a => [a.name, a.summary, a.desc, ...tagsOf(a)].join(' ').toLowerCase().includes(q)) : all;
   res.innerHTML = hits.map(row).join('') || '<p class="empty">찾는 게 없어요</p>';
 }
 function viewHelp() {
+  if (NATIVE) return viewHelpApp();
   const qa = [
     ['갤럭시에서 설치할 수 없다고 나와요', '갤럭시의 <b>보안 위험 자동 차단</b> 때문이에요. 요즘 나온 갤럭시는 처음부터 켜져 있어요. <b>설정</b> → <b>보안 및 개인정보 보호</b> → <b>보안 위험 자동 차단</b>을 끄고 다시 설치해 주세요. 다 깔고 다시 켜도 되지만, 업데이트할 때 또 꺼야 할 수 있어요. 그래도 악성 앱으로 의심된다는 창이 뜨면 플레이스토어에서 <b>Files by Google</b> 앱을 받아서, 거기서 다운로드 폴더의 파일을 눌러 설치해 보세요.'],
     ['Play 프로텍트 경고가 떠요', '플레이스토어에 없는 앱이라 뜨는 거예요. <b>세부정보 더보기</b>를 펼치고 <b>무시하고 설치</b>(폰에 따라 <b>그래도 설치</b>)를 누르면 돼요. 앱을 검사할지 물어보면 검사해도 괜찮아요.'],
@@ -608,17 +667,44 @@ function viewHelp() {
 <li>갤럭시에서 <b>설치할 수 없음</b> 창이 뜨면 <b>설정</b> → <b>보안 및 개인정보 보호</b> → <b>보안 위험 자동 차단</b>을 잠깐 꺼요.</li>
 <li><b>이 출처 허용</b>을 켜라고 나오면 켜요. 처음 한 번만 하면 돼요.</li>
 <li><b>설치</b>를 누르면 끝이에요. Play 프로텍트 창이 뜨면 <b>세부정보 더보기</b> → <b>무시하고 설치</b>를 눌러요.</li></ol>
-<h2 class="sec">이럴 땐 이렇게</h2><div class="qa">${qa.map(([q, a]) => `<details><summary>${q}${ic('down')}</summary><p>${a}</p></details>`).join('')}</div>
-${statsNs() || ntfyTopic() ? `<h2 class="sec">만든 사람용</h2><div class="pad">
-<label class="switch"><span>이 폰은 만든 사람 폰이에요</span><input type="checkbox" id="me"${ME() ? ' checked' : ''}></label>
-<p class="meta" style="white-space:normal">켜 두면 이 폰은 방문, 다운로드, 하트를 세지 않고 다운로드 알림도 안 보내요. 아래에 들어온 사람 수와 앱마다 받은 횟수가 나와요.</p>
-<div id="counts"></div></div>` : ''}
+${qaHtml(qa)}
+${ownerHtml()}
 <p class="foot">이 링크가 있어야 들어올 수 있어요. 믿을 만한 친구한테만 보내 주세요.${statsNs() || ntfyTopic() ? '<br>들어오거나 받으면 횟수가 세지고, 받거나 하트를 누르면 만든 사람에게 알림이 가요. 누가 그랬는지는 남지 않아요.' : ''}</p>`;
 }
+const qaHtml = qa => `<h2 class="sec">이럴 땐 이렇게</h2><div class="qa">${qa.map(([q, a]) => `<details><summary>${q}${ic('down')}</summary><p>${a}</p></details>`).join('')}</div>`;
+const ownerHtml = () => statsNs() || ntfyTopic() ? `<h2 class="sec">만든 사람용</h2><div class="pad">
+<label class="switch"><span>이 폰은 만든 사람 폰이에요</span><input type="checkbox" id="me"${ME() ? ' checked' : ''}></label>
+<p class="meta" style="white-space:normal">켜 두면 이 폰은 방문, 다운로드, 하트를 세지 않고 다운로드 알림도 안 보내요. 아래에 들어온 사람 수와 앱마다 받은 횟수가 나와요.</p>
+<div id="counts"></div></div>` : '';
+/* 앱 안의 도움말: 다운로드·파일 찾기 대신 앱이 바로 설치하는 순서로 안내한다. */
+function notifyOn() { try { return typeof NATIVE.notifyOn === 'function' ? !!NATIVE.notifyOn() : null; } catch { return null; } }
+const nstat = () => { const on = notifyOn(); return on === null ? '' : on ? '켜져 있어요. 새 버전이 올라오면 알려 줘요.' : '꺼져 있어요. 켜야 새 버전을 알려 줄 수 있어요.'; };
+function viewHelpApp() {
+  const qa = [
+    ['갤럭시에서 설치할 수 없다고 나와요', '갤럭시의 <b>보안 위험 자동 차단</b> 때문이에요. 요즘 나온 갤럭시는 처음부터 켜져 있어요. <b>설정</b> → <b>보안 및 개인정보 보호</b> → <b>보안 위험 자동 차단</b>을 끄고 다시 눌러 주세요. 다 깔고 다시 켜도 되지만, 업데이트할 때 또 꺼야 할 수 있어요.'],
+    ['Play 프로텍트 경고가 떠요', '플레이스토어에 없는 앱이라 뜨는 거예요. <b>세부정보 더보기</b>를 펼치고 <b>무시하고 설치</b>(폰에 따라 <b>그래도 설치</b>)를 누르면 돼요. 앱을 검사할지 물어보면 검사해도 괜찮아요.'],
+    ['서명이 다르다고 나와요', '예전에 다른 곳에서 받은 버전이 깔려 있어서 그래요. 원래 앱을 지우고 다시 설치해 주세요. 지우면 앱 안에 저장된 기록이 사라질 수 있어요.'],
+    ['업데이트는 어떻게 해요?', '새 버전이 올라오면 알림이 와요. 알림을 누르거나 목록 맨 위 <b>업데이트</b>를 누르면 돼요. 보통은 앱 안 기록이 그대로 남아요.'],
+    ['링크를 또 받아야 하나요?', '아니요. 한 번 들어오면 앱이 링크를 기억해서 다음부터는 그냥 열면 돼요. 링크가 바뀌면 새 링크를 한 번 눌러 주세요.']
+  ];
+  const st = nstat();
+  return `<button class="gcard" data-act="guide">${ic('photo')}<span class="t2"><b>사진으로 보는 설치 방법</b><span>설치 버튼부터 실행까지 한 단계씩 보여 줘요</span></span>${ic('next')}</button>
+<h2 class="sec">처음 설치할 때</h2><ol class="steps pad">
+<li>앱 화면에서 <b>설치</b>를 눌러요. 받는 건 이 앱이 알아서 해요.</li>
+<li>처음이면 <b>이 출처 허용</b>을 켜라고 나와요. 켜고 뒤로 가면 설치 창이 이어서 떠요.</li>
+<li>갤럭시에서 <b>설치할 수 없음</b> 창이 뜨면 <b>설정</b> → <b>보안 및 개인정보 보호</b> → <b>보안 위험 자동 차단</b>을 잠깐 끄고 다시 눌러요.</li>
+<li><b>설치</b>를 누르면 끝이에요. Play 프로텍트 창이 뜨면 <b>세부정보 더보기</b> → <b>무시하고 설치</b>를 눌러요.</li></ol>
+${qaHtml(qa)}
+<h2 class="sec">앱 설정</h2><div class="pad">${st ? `<div class="set-row"><span class="t2"><b>업데이트 알림</b><span class="meta" id="nstat">${st}</span></span><button class="btn sec2 sm" data-act="nset">설정</button></div>` : ''}
+<p class="meta">줍줍스토어 앱 ${esc(appVer())}</p></div>
+${ownerHtml()}
+<p class="foot">이 링크가 있어야 들어올 수 있어요. 믿을 만한 친구한테만 보내 주세요.${statsNs() || ntfyTopic() ? '<br>들어오거나 받으면 횟수가 세지고, 받거나 하트를 누르면 만든 사람에게 알림이 가요. 누가 그랬는지는 남지 않아요.' : ''}</p>`;
+}
+function appVer() { const s = CAT.apps.find(isSelf); let c = 0; try { c = +NATIVE.version() || 0; } catch {} return s && +s.code === c ? s.version : c ? '버전 코드 ' + c : ''; }
 /* 사진으로 보는 설치 방법. 폰 화면을 그림으로 그리고, 눌러야 할 버튼에 주황 테두리를 친다.
    글자는 갤럭시(One UI)와 크롬, Play 프로텍트에 실제로 나오는 문구를 따랐지만 폰과 버전마다 조금씩 다를 수 있다. */
 function viewGuide() {
-  const apks = CAT.apps.filter(a => hasFile(a) && !isWeb(a)).sort((p, q) => (+p.size || 0) - (+q.size || 0));
+  const apks = CAT.apps.filter(a => hasFile(a) && !isWeb(a) && !isSelf(a)).sort((p, q) => (+p.size || 0) - (+q.size || 0));
   const x = apks[Math.floor(apks.length / 2)] || CAT.apps[0];
   const fname = esc((x.file && x.file.name) || x.id + '.apk'), name = esc(x.name), icon = iconOf(x);
   const sb = '<div class="sb"><span>12:30</span><svg viewBox="0 0 30 9" aria-hidden="true"><rect y="5" width="2.5" height="4" rx=".6"/><rect x="4" y="3.5" width="2.5" height="5.5" rx=".6"/><rect x="8" y="2" width="2.5" height="7" rx=".6"/><rect x="12" y=".5" width="2.5" height="8.5" rx=".6"/><rect x="18.5" y="1.5" width="10" height="6" rx="1.5" fill="none" stroke="currentColor"/><rect x="20" y="3" width="6" height="3" rx=".5"/></svg></div>';
@@ -626,33 +712,37 @@ function viewGuide() {
   const shield = `<svg class="shield" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.shield}"/></svg>`;
   const pic = (inner, cap, gray) => `<figure class="g-fig"><div class="mk${gray ? ' gr' : ''}" aria-hidden="true">${sb}${inner}</div>${cap ? `<figcaption>${cap}</figcaption>` : ''}</figure>`;
   const dim = web + '<div class="dim"></div>';
-  const step = (n, title, text, pics, tag) => `<section class="g-step"><div class="g-head"><span class="g-no">${n}</span><h3>${title}</h3>${tag ? `<span class="g-tag">${tag}</span>` : ''}</div><p>${text}</p><div class="g-pics">${pics.join('')}</div></section>`;
+  let no = 0;
+  const step = (n, title, text, pics, tag) => `<section class="g-step"><div class="g-head"><span class="g-no">${++no}</span><h3>${title}</h3>${tag ? `<span class="g-tag">${tag}</span>` : ''}</div><p>${text}</p><div class="g-pics">${pics.join('')}</div></section>`;
+  const storeMk = btn => `<div class="store"><div class="hd"><img src="${icon}" alt=""><div><b>${name}</b><span>${esc(CAT.store.owner)}</span></div></div><div class="dl hit">${btn}</div></div>${web}`;
+  const nat = !!NATIVE;
   const steps = [
-    step(1, '다운로드 누르기', '받고 싶은 앱 화면에서 <b>다운로드</b>를 눌러요.', [
-      pic(`<div class="store"><div class="hd"><img src="${icon}" alt=""><div><b>${name}</b><span>${esc(CAT.store.owner)}</span></div></div><div class="dl hit">${ic('dl')}다운로드 ${mb(x.size)}</div></div>${web}`)]),
-    step(2, '크롬 경고는 넘기기', '파일이 기기를 손상시킬 수 있다는 창이 뜨면 <b>다운로드</b>를 눌러요. 직접 만든 앱이라 괜찮아요. 이 창이 안 뜨면 다음으로 넘어가요.', [
+    nat ? step(1, '설치 누르기', '받고 싶은 앱 화면에서 <b>설치</b>를 눌러요. 받는 건 이 앱이 알아서 해요.', [pic(storeMk('설치'))])
+      : step(1, '다운로드 누르기', '받고 싶은 앱 화면에서 <b>다운로드</b>를 눌러요.', [pic(storeMk(`${ic('dl')}다운로드 ${mb(x.size)}`))]),
+    nat ? '' : step(2, '크롬 경고는 넘기기', '파일이 기기를 손상시킬 수 있다는 창이 뜨면 <b>다운로드</b>를 눌러요. 직접 만든 앱이라 괜찮아요. 이 창이 안 뜨면 다음으로 넘어가요.', [
       pic(`${dim}<div class="dlg mid"><p>이 유형의 파일은 기기를 손상시킬 수 있습니다. 그래도 ${fname} 파일을 다운로드하시겠습니까?</p><div class="btns"><span class="tb">취소</span><span class="tb hit">다운로드</span></div></div>`)]),
-    step(3, '다 받으면 열기', '다운로드가 끝나면 화면 아래에 뜨는 <b>열기</b>를 눌러요. 놓쳤으면 알림창이나 <b>내 파일</b> → <b>다운로드</b>에서 찾으면 돼요.', [
+    nat ? '' : step(3, '다 받으면 열기', '다운로드가 끝나면 화면 아래에 뜨는 <b>열기</b>를 눌러요. 놓쳤으면 알림창이나 <b>내 파일</b> → <b>다운로드</b>에서 찾으면 돼요.', [
       pic(`${web}<div class="snk">${ic('dl')}<div><b>다운로드 완료</b><small>${fname} · ${mb(x.size)}</small></div><span class="tb hit">열기</span></div>`)]),
     step(4, '보안 위험 자동 차단 끄기', '<b>설치할 수 없다</b>는 창이 뜨면 이 기능 때문이에요. <b>설정</b> → <b>보안 및 개인정보 보호</b> → <b>보안 위험 자동 차단</b>에 들어가서 꺼 주세요. 다 깔고 나서 다시 켜도 돼요.', [
       pic(`<div class="set"><h6>보안 및 개인정보 보호</h6><div class="grp"><div class="it"><div>보안 상태<em>위험 요소 없음</em></div></div></div><p class="lb">추가 보안 설정</p><div class="grp"><div class="it hit"><div>보안 위험 자동 차단<small>사용 중</small></div></div><div class="it"><div>기타 보안 설정</div></div></div></div>`, '설정 → 보안 및 개인정보 보호', true),
       pic(`<div class="set"><h6>보안 위험 자동 차단</h6><div class="pill hit">사용 중<span class="sw"></span></div><div class="web" style="padding:0 6px"><i></i><i></i><i></i></div></div>`, '눌러서 끄기', true)], '갤럭시'),
-    step(5, '이 출처 허용 켜기', '알 수 없는 앱을 설치할 수 없다는 창이 뜨면 <b>설정</b>을 누르고, <b>이 출처 허용</b>을 켠 다음 뒤로 가요. 처음 한 번만 하면 돼요.', [
+    step(5, '이 출처 허용 켜기', `알 수 없는 앱을 설치할 수 없다는 창이 뜨면 <b>설정</b>을 누르고, <b>이 출처 허용</b>을 켠 다음 뒤로 가요.${nat ? ' 그러면 설치 창이 이어서 떠요.' : ''} 처음 한 번만 하면 돼요.`, [
       pic(`${dim}<div class="dlg bot ou"><p>보안을 위해 이 출처의 알 수 없는 앱은 설치할 수 없도록 휴대전화가 설정되어 있습니다.</p><div class="split"><span>취소</span><span class="hit">설정</span></div></div>`, '설정 누르기'),
-      pic(`<div class="set"><h6>출처를 알 수 없는 앱 설치</h6><div class="grp"><div class="it"><div>Chrome<em>앱 설치 권한</em></div></div></div><p class="lb"></p><div class="grp"><div class="it hit"><div>이 출처 허용</div><span class="sw off"></span></div></div></div>`, '켜고 뒤로 가기', true)]),
+      pic(`<div class="set"><h6>출처를 알 수 없는 앱 설치</h6><div class="grp"><div class="it"><div>${nat ? '줍줍스토어' : 'Chrome'}<em>앱 설치 권한</em></div></div></div><p class="lb"></p><div class="grp"><div class="it hit"><div>이 출처 허용</div><span class="sw off"></span></div></div></div>`, '켜고 뒤로 가기', true)]),
     step(6, '설치 누르기', '<b>이 앱을 설치하시겠습니까?</b>가 뜨면 <b>설치</b>를 눌러요.', [
       pic(`${dim}<div class="dlg bot ou"><img class="appi" src="${icon}" alt=""><h5>${name}</h5><p>이 앱을 설치하시겠습니까?</p><div class="split"><span>취소</span><span class="hit">설치</span></div></div>`)]),
     step(7, 'Play 프로텍트 창 넘기기', '<b>앱 검사 권장됨</b>이 뜨면 <b>앱 검사</b>를 눌러요. 검사가 끝나면 설치가 이어져요. 차단됐다는 창이 뜨면 <b>세부정보 더보기</b>를 펼치고 <b>무시하고 설치</b>를 눌러요.', [
       pic(`${dim}<div class="dlg mid">${shield}<h5>앱 검사 권장됨</h5><p>Play 프로텍트에서 이 앱을 이전에 본 적이 없습니다. 설치하기 전에 Google이 검사할 수 있도록 앱 정보를 보내 주세요.</p><span class="fill hit">앱 검사</span><span class="plain">앱 설치 안함</span></div>`, '검사하라고 뜨면'),
       pic(`${dim}<div class="dlg mid">${shield}<h5>기기 보호를 위해 앱 차단됨</h5><p>이 앱은 민감한 정보에 대한 액세스를 요청할 수 있습니다.</p><div class="more">세부정보 더보기<svg viewBox="0 0 24 24" width="16" height="16" style="transform:rotate(180deg)" aria-hidden="true"><path d="${P.down}"/></svg></div><span class="tb hit">무시하고 설치</span><div class="btns"><span class="tb">확인</span></div></div>`, '차단됐다고 뜨면')]),
-    step(8, '설치 끝', '<b>앱이 설치되었습니다</b>가 뜨면 <b>열기</b>를 눌러요. 홈 화면에도 아이콘이 생겨요.', [
+    nat ? step(8, '설치 끝', '설치가 끝나면 버튼이 <b>열기</b>로 바뀌어요. 홈 화면에도 아이콘이 생겨요.', [pic(storeMk('열기'))])
+      : step(8, '설치 끝', '<b>앱이 설치되었습니다</b>가 뜨면 <b>열기</b>를 눌러요. 홈 화면에도 아이콘이 생겨요.', [
       pic(`${dim}<div class="dlg bot ou"><img class="appi" src="${icon}" alt=""><h5>${name}</h5><p>앱이 설치되었습니다.</p><div class="split"><span>완료</span><span class="hit">열기</span></div></div>`)])
   ];
-  return `<h2 class="sec">사진으로 보는 설치 방법</h2><p class="g-intro">${isIOS ? '아이폰에는 APK를 설치할 수 없어요. 안드로이드 폰에서 이 순서대로 하면 돼요.' : '다운로드부터 실행까지 이 순서대로 하면 돼요.'} 폰마다 창 모양이나 글자가 조금 다를 수 있으니, 주황색 테두리가 쳐진 버튼만 보고 따라오면 돼요.</p>${steps.join('')}
+  return `<h2 class="sec">사진으로 보는 설치 방법</h2><p class="g-intro">${nat ? '설치 버튼부터 실행까지 이 순서대로 하면 돼요.' : isIOS ? '아이폰에는 APK를 설치할 수 없어요. 안드로이드 폰에서 이 순서대로 하면 돼요.' : '다운로드부터 실행까지 이 순서대로 하면 돼요.'} 폰마다 창 모양이나 글자가 조금 다를 수 있으니, 주황색 테두리가 쳐진 버튼만 보고 따라오면 돼요.</p>${steps.join('')}
 <div class="g-tip"><b>그래도 안 되면</b><ul>
-<li>갤럭시에서 악성 앱으로 의심된다는 창이 뜨면, 플레이스토어에서 <b>Files by Google</b> 앱을 받아서 다운로드 폴더의 파일을 눌러 설치해 보세요.</li>
-<li>앱이 설치되지 않았다고 나오면, 예전에 깐 버전을 지우고 다시 설치해 보세요. 앱 안 기록은 지워질 수 있어요.</li>
-<li>카톡 안에서 열었으면 다운로드가 막힐 수 있어요. 크롬으로 다시 열어 주세요.</li></ul></div>`;
+${nat ? '<li>갤럭시에서 계속 막히면 <b>보안 위험 자동 차단</b>이 꺼져 있는지 다시 확인해 주세요.</li>' : '<li>갤럭시에서 악성 앱으로 의심된다는 창이 뜨면, 플레이스토어에서 <b>Files by Google</b> 앱을 받아서 다운로드 폴더의 파일을 눌러 설치해 보세요.</li>'}
+<li>${nat ? '서명이 다르다거나 ' : ''}앱이 설치되지 않았다고 나오면, 예전에 깐 버전을 지우고 다시 설치해 보세요. 앱 안 기록은 지워질 수 있어요.</li>
+${nat ? '' : '<li>카톡 안에서 열었으면 다운로드가 막힐 수 있어요. 크롬으로 다시 열어 주세요.</li>'}</ul></div>`;
 }
 async function paintCounts() {
   const box = document.getElementById('counts');
@@ -710,6 +800,7 @@ function viewApp(a) {
   return `<section class="d-head"><img class="ic" src="${iconOf(a)}" alt=""><div class="t2"><h2>${esc(a.name)}</h2><span class="dev">${esc(CAT.store.owner)}</span><span class="meta">${esc([w, ...tagsOf(a)].join(' · '))}</span></div></section>
 ${stats.length ? `<div class="stats">${stats.map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('')}</div>` : ''}
 <div class="act"><div class="act-in" id="act">${actHtml(a)}</div>${heartBtn(a)}</div>
+${!NATIVE && isSelf(a) && hasFile(a) && isAndroid ? `<p class="alt">이미 깔았으면 <a class="link" href="${esc(appIntent())}">앱에서 열기</a></p>` : ''}
 ${a.resign && hasFile(a) && !isWeb(a) ? '<p class="warn">이번 버전은 서명이 바뀌어서, 예전 버전이 깔려 있으면 지우고 설치해야 해요. 앱 안 기록이 지워질 수 있어요.</p>' : ''}
 ${shots ? `<div class="rail shots">${shots}</div>` : ''}
 <section class="blk"><h3>이 ${w} 정보</h3><p>${esc(a.desc || a.summary)}</p>${tagsOf(a).length ? `<div class="tags">${tagsOf(a).map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</section>
@@ -724,6 +815,7 @@ function permRow(p) { return `<div class="perm">${ic('shield')}<span>${esc(p)}</
 function actHtml(a) {
   if (!hasFile(a)) return '<button class="btn" disabled>곧 올라와요</button>';
   if (isWeb(a)) return `<button class="btn pri" data-act="play">${ic('play')}바로 플레이</button>`;
+  if (NATIVE) return appAct(a);
   if (isIOS) return '<button class="btn" disabled>안드로이드에서만 설치돼요</button>';
   const d = DL && DL.id === a.id ? DL : null;
   if (d && d.busy) return `<button class="btn prog" style="--p:${d.p || 0}"><span class="fill"></span><span class="lab">받는 중 ${Math.floor((d.p || 0) * 100)}%</span></button><button class="ibtn" data-act="cancel" aria-label="그만 받기">${ic('close')}</button>`;
@@ -731,6 +823,98 @@ function actHtml(a) {
   return `<button class="btn pri" data-act="dl">${ic('dl')}다운로드 <span class="dim">${mb(a.size)}</span></button>`;
 }
 function paintAct(a) { const el = document.getElementById('act'); if (el && VIEW === 'app:' + a.id) el.innerHTML = actHtml(a); }
+
+/* 앱 안에서 설치하기. 앱(JJApp.install)이 조각을 받아 풀고 해시를 확인한 다음 안드로이드 설치 창을 띄운다.
+   진행 상황은 window.jjNative('install', id, 상태, 0~1, 글)로 돌아온다.
+   상태: progress 받는 중, installing 설치 준비, confirm 설치 창이 떠 있음, wait 앱으로 돌아오면 설치 창이 뜸, done, fail, cancel.
+   설치 창이 떠 있는 채로 앱에 돌아왔는데 10초가 지나도 대답이 없으면(stale) 다시 누를 수 있게 한다. */
+const INST = {};
+function appAct(a) {
+  const s = INST[a.id], h = have(a);
+  if (s && s.s === 'progress') return `<button class="btn prog" style="--p:${s.p}"><span class="fill"></span><span class="lab">받는 중 ${Math.floor(s.p * 100)}%</span></button>`;
+  if (s && s.s === 'stale') return '<button class="btn pri" data-act="inst">다시 설치하기</button>';
+  if (s) return `<button class="btn prog" style="--p:1"><span class="fill"></span><span class="lab">${s.s === 'installing' ? '설치 준비 중' : '설치하는 중'}</span></button>`;
+  if (h < 0) return `<button class="btn pri" data-act="inst">설치 <span class="dim">${mb(a.size)}</span></button>`;
+  if (h < (+a.code || 0)) return `${isSelf(a) ? '' : '<button class="btn sec2" data-act="openapp">열기</button>'}<button class="btn pri" data-act="inst">업데이트</button>`;
+  if (isSelf(a)) return '<button class="btn" disabled>최신 버전이에요</button>';
+  return '<button class="btn pri" data-act="openapp">열기</button>';
+}
+function install(a) {
+  if (!NATIVE || !hasFile(a) || isWeb(a)) return;
+  const s = INST[a.id];
+  if (s && s.s !== 'stale') return;
+  INST[a.id] = {s: 'progress', p: 0};
+  paintInst(a);
+  if (isSelf(a)) toast('업데이트가 끝나면 앱이 닫혀요. 다시 열어 주세요');
+  try { NATIVE.install(JSON.stringify({id: a.id, package: a.package || '', sha256: a.sha256 || '', parts: a.file.parts.map(p => ({src: p.src, n: +p.n || 0}))})); }
+  catch { delete INST[a.id]; paintInst(a); toast('설치를 시작하지 못했어요. 다시 눌러 주세요'); }
+}
+function paintInst(a, light) {
+  const s = INST[a.id];
+  if (light && s && s.s === 'progress') {
+    const b = document.querySelector('#act .prog');
+    if (b && VIEW === 'app:' + a.id) { b.style.setProperty('--p', s.p); b.querySelector('.lab').textContent = '받는 중 ' + Math.floor(s.p * 100) + '%'; }
+    document.querySelectorAll(`[data-ib="${CSS.escape(a.id)}"] .up-p`).forEach(e => { e.textContent = Math.floor(s.p * 100) + '%'; });
+    return;
+  }
+  paintAct(a);
+  document.querySelectorAll(`[data-ib="${CSS.escape(a.id)}"]`).forEach(e => { e.innerHTML = miniBtn(a); });
+}
+/* 목록 화면이면 업데이트 카드와 설치됨 표시를 다시 그린다. 스크롤은 그대로 둔다. */
+function repaintList() {
+  if (VIEW === 'home:game' || VIEW === 'home:app') { const m = app.querySelector('main.page'); if (m) m.innerHTML = viewList(VIEW.slice(5)); }
+  const ns = document.getElementById('nstat'); if (ns) ns.textContent = nstat();
+}
+window.jjNative = (type, id, state, p, msg) => {
+  if (!CAT) return;
+  if (type === 'resume') return appResume();
+  if (type !== 'install') return;
+  const a = findApp(String(id));
+  if (!a) return;
+  if (['progress', 'installing', 'confirm', 'wait'].includes(state)) {
+    const was = INST[a.id];
+    INST[a.id] = {s: state, p: Math.max(0, Math.min(1, +p || 0))};
+    if (state === 'installing') track(a, 'dl');
+    if (state === 'progress' && was && was.s === 'progress') return paintInst(a, true);
+    return paintInst(a);
+  }
+  delete INST[a.id];
+  HAVE.delete(a.package);
+  if (state === 'done') toast(`${a.name} 설치를 마쳤어요`);
+  else if (state === 'fail') toast(msg || '설치가 안 됐어요. 다시 눌러 주세요');
+  else if (msg) toast(msg);
+  paintInst(a);
+  repaintList();
+};
+let BOOTED = Date.now();
+function appResume() {
+  HAVE.clear();
+  for (const [id, s] of Object.entries(INST)) {
+    if (s.s === 'wait') s.s = 'confirm';
+    if (s.s !== 'confirm') continue;
+    clearTimeout(s.t);
+    s.t = setTimeout(() => {
+      if (INST[id] !== s || s.s !== 'confirm') return;
+      const a = findApp(id);
+      if (!a) return;
+      HAVE.delete(a.package);
+      if (have(a) >= (+a.code || 0)) delete INST[id]; else s.s = 'stale';
+      paintInst(a); repaintList();
+    }, 10000);
+  }
+  // 오래 켜 둔 채로 돌아왔으면 목록을 새로 받는다(새로 올라온 앱이 보이게).
+  if (Date.now() - BOOTED > 30 * 60e3 && !PLAYER && !SAY && !SHEET && !Object.keys(INST).length) return location.reload();
+  const a = curApp();
+  if (a) paintAct(a);
+  repaintList();
+}
+window.jjOpen = id => {
+  if (!CAT) return;
+  id = String(id || '');
+  HAVE.clear();
+  if (findApp(id)) { if (VIEW !== 'app:' + id) go({v: 'app', id}); return; }
+  if (VIEW.startsWith('home:game') || VIEW.startsWith('home:app')) { repaintList(); scrollTo(0, 0); } else go({v: 'home', tab: savedTab()});
+};
 
 /* 서비스 워커가 있으면 조각을 풀면서 바로 크롬 다운로드로 넘긴다. 다운로드를 한 번만 누르면 되고, 진행은 크롬 알림에 나온다.
    서비스 워커가 아직 없으면(처음 들어온 순간 등) 예전처럼 화면에서 다 받은 다음 저장한다. */
@@ -811,7 +995,7 @@ function qrSvg(rows) {
 function sheetShare() {
   const q = qrSvg(CAT.store.qr);
   return `<h3>친구 초대하기</h3><p>QR을 찍거나 링크를 받은 사람만 들어올 수 있어요. 믿을 만한 친구한테만 보내 주세요.</p>${q ? `<div class="qr">${q}</div>` : ''}
-<div class="duo"><button class="btn sec2" data-act="copy">${ic('link')}링크 복사</button>${navigator.share ? `<button class="btn pri" data-act="nshare">${ic('share')}보내기</button>` : ''}</div>`;
+<div class="duo"><button class="btn sec2" data-act="copy">${ic('link')}링크 복사</button>${navigator.share || NATIVE ? `<button class="btn pri" data-act="nshare">${ic('share')}보내기</button>` : ''}</div>`;
 }
 /* 설치 단계. 갤럭시는 보안 위험 자동 차단이 켜져 있으면(One UI 6.1.1 이상으로 나온 폰은 처음부터 켜져 있음) 설치가 막혀서 그 단계를 넣는다. */
 function galaxyStep() {
@@ -1015,7 +1199,17 @@ function render(key, st) {
 function lift() { const t = document.querySelector('.top'); if (t) t.classList.toggle('lift', scrollY > (VIEW.startsWith('app:') ? 90 : 4)); }
 
 function locked(bad) {
-  app.innerHTML = `<main class="lock">${MARK}<h1>줍줍스토어</h1><p>${bad ? '링크가 바뀌었거나 잘못된 링크예요.<br>새 링크를 받아서 다시 들어와 주세요.' : '초대받은 사람만 들어올 수 있어요.<br>받은 링크로 다시 들어와 주세요.'}</p></main>`;
+  const paste = NATIVE ? `<div class="paste"><input id="lk" type="url" inputmode="url" placeholder="받은 링크를 붙여 넣어 주세요" autocomplete="off" aria-label="스토어 링크"><button class="btn pri" data-act="unlock">들어가기</button></div><p class="hint">카톡에서 링크를 길게 눌러 복사하면 돼요.</p>` : '';
+  app.innerHTML = `<main class="lock">${MARK}<h1>줍줍스토어</h1><p>${bad ? '링크가 바뀌었거나 잘못된 링크예요.<br>새 링크를 받아서 다시 들어와 주세요.' : NATIVE ? '초대받은 사람만 들어올 수 있어요.<br>받은 스토어 링크를 한 번만 넣어 주세요.' : '초대받은 사람만 들어올 수 있어요.<br>받은 링크로 다시 들어와 주세요.'}</p>${paste}</main>`;
+  const lk = document.getElementById('lk');
+  if (lk) lk.addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
+}
+function unlock() {
+  const v = (document.getElementById('lk') || {}).value || '';
+  const m = v.match(/#([A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/) || v.match(/[?&]k=([A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/) || v.trim().match(/^([A-Za-z0-9_-]{22})$/);
+  if (!m) return toast('링크가 맞는지 다시 확인해 주세요');
+  location.hash = m[1];
+  location.reload();
 }
 function failed() {
   app.innerHTML = `<main class="lock">${MARK}<h1>잠깐 문제가 생겼어요</h1><p>인터넷 연결을 확인하고 다시 시도해 주세요.</p><button class="btn pri" data-act="reload">다시 시도</button></main>`;
@@ -1026,10 +1220,12 @@ function skeleton() {
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-open],[data-act],[data-tab],[data-rank],img[data-shot]');
+  const t = e.target.closest('[data-open],[data-act],[data-inst],[data-tab],[data-rank],img[data-shot]');
   if (!t) return;
   if (t.dataset.act === 'reload') return location.reload();
+  if (t.dataset.act === 'unlock') return unlock();
   if (!CAT) return;
+  if (t.dataset.inst) { const x = findApp(t.dataset.inst); return x && install(x); }
   if (t.dataset.open) return go({v: 'app', id: t.dataset.open});
   if (t.dataset.tab) return tab(t.dataset.tab);
   if (t.dataset.rank) { RANKF = t.dataset.rank; document.querySelectorAll('[data-rank]').forEach(b => b.setAttribute('aria-pressed', b.dataset.rank === RANKF)); return paintRank(); }
@@ -1039,7 +1235,9 @@ document.addEventListener('click', e => {
     case 'back': return back();
     case 'share': return openSheet('share');
     case 'copy': return copy(link()).then(ok => toast(ok ? '링크를 복사했어요' : '복사가 안 됐어요. 주소창에서 복사해 주세요'));
-    case 'nshare': return navigator.share({title: '줍줍스토어', text: '줍줍스토어 초대 링크', url: link()}).catch(() => {});
+    case 'nshare':
+      if (NATIVE) { try { NATIVE.share('줍줍스토어 초대 링크\n' + link()); } catch {} return; }
+      return navigator.share({title: '줍줍스토어', text: '줍줍스토어 초대 링크', url: link()}).catch(() => {});
     case 'dl': return a && startDl(a);
     case 'cancel': return DL && DL.ctrl && DL.ctrl.abort();
     case 'save':
@@ -1056,6 +1254,10 @@ document.addEventListener('click', e => {
       hideSheet(true);
       return go({v: 'guide'});
     case 'heart': return a && giveHeart(a);
+    case 'inst': return a && install(a);
+    case 'openapp': { let ok = false; try { ok = !!(a && NATIVE && NATIVE.open(String(a.package))); } catch {} if (!ok) toast('앱을 열 수 없어요. 홈 화면에서 열어 주세요'); return; }
+    case 'nset': try { NATIVE && NATIVE.notifySettings(); } catch {} return;
+    case 'nopromo': { ls.set('jj.promo', '1'); const pr = document.getElementById('promo'); if (pr) pr.remove(); return; }
     case 'say': return a && go({v: 'say', id: a.id});
     case 'unsay': return a && leaveSay(a);
     case 'send': return a && sendSay(a);
@@ -1064,6 +1266,8 @@ document.addEventListener('click', e => {
 });
 addEventListener('scroll', lift, {passive: true});
 addEventListener('popstate', e => { DEPTH = Math.max(0, DEPTH - 1); if (CAT) route(e.state); });
+// 잠긴 화면에서 주소창에 링크를 붙여 넣으면 #만 바뀌어서 페이지가 다시 안 읽힌다. 새 키가 들어오면 다시 읽는다.
+addEventListener('hashchange', () => { let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch {} if (KEY_RE.test(h) && h !== SECRET) location.reload(); });
 
 async function boot() {
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -1086,11 +1290,17 @@ async function boot() {
     if (e.name === 'OperationError' || e.message === 'format') { ls.del('jj.k'); return locked(true); }
     return failed();
   }
-  const st = history.state && history.state.sheet ? {...history.state, sheet: ''} : history.state;
-  history.replaceState(st, '', location.pathname + location.search + '#' + SECRET);
+  if (NATIVE) { try { NATIVE.setKey(SECRET); } catch {} }
+  // ?open=<앱 id>: 앱의 업데이트 알림이나 앱 열기로 들어왔을 때. 뒤로 가면 목록으로 가게 목록 위에 쌓는다.
+  const sp = new URLSearchParams(location.search), want = sp.get('open') || '';
+  sp.delete('open');
+  const qs = String(sp) ? '?' + sp : '';
+  const st = want ? {v: 'home', tab: savedTab()} : history.state && history.state.sheet ? {...history.state, sheet: ''} : history.state;
+  history.replaceState(st, '', location.pathname + qs + '#' + SECRET);
   route(st);
+  if (want && findApp(want)) go({v: 'app', id: want});
   countVisit();
-  if ('serviceWorker' in navigator && isSecureContext && !isIOS) {
+  if ('serviceWorker' in navigator && isSecureContext && !isIOS && !NATIVE) {
     navigator.serviceWorker.addEventListener('message', swMessage);
     navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).catch(() => {});
   }

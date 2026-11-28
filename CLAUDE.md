@@ -12,6 +12,8 @@ zuup7이 만든 APK와 웹 게임을, 링크를 받은 사람만 받을 수 있�
 - `tools/jupjup.py`: 올리기, 소개 고치기, 링크 바꾸기 도구.
 - 키는 스토어 링크의 `#` 뒤 22글자다. 사용자가 링크를 주면 `--link`로 넘긴다. 한 번 넘기면 `.jupjup-key`에 저장되고 깃에는 안 올라간다.
 - 브라우저는 링크 속 키로 `d/` 파일을 풀어서 보여 준다(AES-GCM, 키는 HKDF로 만든다). 키 없이 들어오면 잠금 화면만 보인다.
+- `app/`: 줍줍스토어 안드로이드 앱(카탈로그 id `jupjup`, 패키지 `io.github.zuup7.jupjup`). 아래 줍줍스토어 앱 참고.
+- `.well-known/assetlinks.json`: 스토어 링크를 누르면 앱으로 바로 열리게 하는 확인 파일. `app-build`가 만든다. `.nojekyll`이 있어야 GitHub Pages가 이 폴더를 내보낸다.
 
 ## 꼭 지킬 것
 
@@ -44,6 +46,19 @@ python3 tools/jupjup.py check --clean                       # 파일 확인, 안
 python3 tools/jupjup.py repack                              # 예전에 그대로 올린 웹 게임을 압축해서 다시 싸기
 ```
 
+## 줍줍스토어 앱
+
+- 웹 스토어(index.html)를 웹뷰로 그대로 띄우는 껍데기 앱이다. 화면을 고치려면 index.html만 고치면 되고, 앱을 다시 빌드할 필요는 없다.
+- 웹이 못 하는 일만 `window.JJApp` 브리지로 한다: `installed(패키지)` 깔린 버전 코드(-1은 없음), `install(json)` 받기·풀기·해시 확인 후 PackageInstaller로 설치, `open(패키지)`, `share(글)`, `setKey(키)`, `notifyOn()`, `notifySettings()`, `version()`.
+- 앱은 설치 진행을 `window.jjNative('install', id, 상태, 0~1, 글)`로 알려 준다. 상태는 progress, installing, confirm, wait, done, fail, cancel. 앱으로 돌아오면 `jjNative('resume')`, 알림을 누르면 `jjOpen(id)`(여러 개면 `updates`)를 부른다.
+- index.html은 `NATIVE`(JJApp이 있을 때)로 앱 안인지 안다. 앱 안에서는 다운로드 대신 설치·업데이트·열기 버튼, 목록 위 업데이트 카드, 앱용 도움말과 설치 방법 그림이 나온다. 스토어 앱 자신은 목록에서 숨기고 업데이트가 있을 때만 카드에 나온다.
+- 웹에서는 안드로이드 사람에게 앱 받기 카드가 뜨고, 스토어 앱 화면에 `intent://open?k=키…` 앱에서 열기 링크가 있다(앱의 `jupjup://` 스킴으로 키를 넘긴다).
+- 앱은 6시간쯤마다 카탈로그를 받아서, 깔린 앱보다 새 버전(`code`)이 있으면 알림을 띄운다. 같은 앱의 같은 버전은 한 번만 알린다.
+- 앱 링크는 `https://zuup7.github.io/`와 `/index.html` 경로만 받는다. 같은 주소 아래 다른 저장소 사이트는 브라우저로 열린다.
+- 앱을 고친 뒤 올리기: `app/store/build.gradle.kts`의 `versionCode`를 올리고 `python3 tools/jupjup.py app-build` → 출력된 `upload jupjup …` 명령을 그대로 실행한다.
+- `app-build`에는 Gradle 8.13 이상, JDK 17 이상, 안드로이드 SDK(platforms;android-36, build-tools;35.0.0)가 필요하고 `ANDROID_HOME`을 잡아 둔다. 서명 키는 `app/signing.bin`(스토어 키로 암호화)에 있고, 없으면 새로 만든다. 서명 키가 바뀌면 친구들이 스토어 앱을 지우고 다시 깔아야 하니 `signing.bin`은 지우지 않는다. `rotate`하면 새 키로 다시 암호화된다.
+- 테스트: `JJ_KEY=<키> JJ_ROOT=<저장소> gradle -p app :store:testDebugUnitTest`(진짜 카탈로그를 푸는 테스트 포함).
+
 ## 다운로드 알림과 받은 횟수
 
 - `python3 tools/jupjup.py store --ntfy auto --stats auto`로 켜고, `off`로 끈다. 알림 주제와 횟수 이름공간은 카탈로그 안에만 있다(평문으로 커밋하지 않는다).
@@ -64,3 +79,4 @@ python3 tools/jupjup.py repack                              # 예전에 그대�
 - 버전 코드가 낮아짐: 덮어쓰기 설치가 안 된다. versionCode를 올려서 다시 빌드한다.
 - 패키지 이름이 겹침: 두 앱이 서로를 지운다. applicationId를 바꿔서 다시 빌드한다.
 - 디버그 키 서명: 다음 업데이트도 같은 키로 서명해야 덮어쓰기 설치가 된다. 앱 저장소에 키스토어를 고정해 두는 걸 권한다.
+- 줍줍스토어 앱은 업데이트 알림을 버전 코드(`code`)로 판단한다. 버전 이름만 바꾸고 코드를 그대로 두면 앱에서 업데이트가 안 뜬다.

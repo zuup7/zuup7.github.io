@@ -527,8 +527,13 @@ def parse_apk(path: Path) -> dict:
         if tag in ('service', 'receiver'):
             perm = (el.get(NS + 'permission') or '').rsplit('.', 1)[-1]
             add(SPECIAL.get(perm))
-        elif tag == 'category' and el.get(NS + 'name') == 'android.intent.category.HOME':
-            add('홈 화면 앱으로 쓰기')
+        elif tag in ('activity', 'activity-alias'):
+            # <queries> 안의 HOME은 다른 앱을 찾는 용도라 빼고, 화면(activity)의 intent-filter만 본다.
+            for c in el.iter('category'):
+                if c.get(NS + 'name') == 'android.intent.category.HOME':
+                    add('홈 화면 앱으로 쓰기')
+    if package == APP_PKG and '앱 업데이트 설치' in labels:
+        labels = ['앱 설치와 업데이트'] + [x for x in labels if x != '앱 업데이트 설치']
     info['perms'] = labels
     try:
         certs = a.get_certificates()
@@ -732,6 +737,8 @@ def cmd_rotate(args):
         if shots:
             a['shots'] = shots
     drop(stale)
+    if SIGNING.exists():
+        SIGNING.write_bytes(seal(aes, unseal(old_aes, SIGNING.read_bytes(), 'signing'), 'signing'))
     KEYFILE.write_text(new)
     save_cat(aes, cat, new)
     print('새 링크:', link_for(cat, new))
@@ -759,6 +766,63 @@ def cmd_repack(args):
         save_cat(aes, cat, secret)
         drop(stale)
     print(f"다시 싼 웹 게임 {len({p['src'].split('-')[0] for p in stale})}개")
+
+
+APP = ROOT / 'app'
+SIGNING = APP / 'signing.bin'
+APP_PKG = 'io.github.zuup7.jupjup'
+
+
+def app_signing(aes: AESGCM) -> dict:
+    """줍줍스토어 앱 서명 키(PKCS12)를 꺼낸다. 없으면 새로 만든다.
+    키는 스토어 키로 암호화해서 app/signing.bin 에 둔다. 같은 키로 서명해야 친구들이 덮어쓰기로 업데이트할 수 있다."""
+    if SIGNING.exists():
+        return json.loads(unseal(aes, SIGNING.read_bytes(), 'signing'))
+    import subprocess
+    import tempfile
+    pw = secrets.token_urlsafe(24)
+    with tempfile.TemporaryDirectory() as td:
+        ks = Path(td) / 'k.p12'
+        subprocess.run(['keytool', '-genkeypair', '-keystore', str(ks), '-storetype', 'PKCS12', '-storepass', pw,
+                        '-keypass', pw, '-alias', 'jupjup', '-keyalg', 'RSA', '-keysize', '3072', '-validity', '10000',
+                        '-dname', 'CN=zuup7, O=jupjup'], check=True, capture_output=True)
+        sign = {'pass': pw, 'p12': base64.b64encode(ks.read_bytes()).decode()}
+    SIGNING.write_bytes(seal(aes, json.dumps(sign).encode(), 'signing'))
+    print('새 서명 키를 만들었어요: app/signing.bin')
+    return sign
+
+
+def cmd_app_build(args):
+    """줍줍스토어 앱을 서명해서 빌드하고, incoming/jupjup/ 에 APK를, .well-known/assetlinks.json 에 앱 링크 확인 파일을 둔다."""
+    import shutil
+    import subprocess
+    import tempfile
+    from cryptography.hazmat.primitives.serialization import pkcs12
+    secret = get_secret(args)
+    aes = derive(secret)
+    sign = app_signing(aes)
+    with tempfile.TemporaryDirectory() as td:
+        ks = Path(td) / 'k.p12'
+        ks.write_bytes(base64.b64decode(sign['p12']))
+        env = {**os.environ, 'JJ_KEYSTORE': str(ks), 'JJ_KEYSTORE_PASS': sign['pass']}
+        gradle = str(APP / 'gradlew') if (APP / 'gradlew').exists() else 'gradle'
+        subprocess.run([gradle, '-p', str(APP), ':store:assembleRelease', '--console=plain', '-q'], check=True, env=env)
+        _, cert, _ = pkcs12.load_key_and_certificates(ks.read_bytes(), sign['pass'].encode())
+        fp = cert.fingerprint(hashes.SHA256()).hex().upper()
+    fp = ':'.join(fp[i:i + 2] for i in range(0, len(fp), 2))
+    wk = ROOT / '.well-known'
+    wk.mkdir(exist_ok=True)
+    (wk / 'assetlinks.json').write_text(json.dumps([{
+        'relation': ['delegate_permission/common.handle_all_urls'],
+        'target': {'namespace': 'android_app', 'package_name': APP_PKG, 'sha256_cert_fingerprints': [fp]}}], indent=2) + '\n')
+    apk = APP / 'store/build/outputs/apk/release/store-release.apk'
+    info = parse_apk(apk)
+    out = ROOT / 'incoming' / 'jupjup' / f"jupjup-{info['version']}.apk"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(apk, out)
+    print(f"빌드: {out} ({out.stat().st_size / 1048576:.1f}MB, {info['version']}, 코드 {info['code']})")
+    print('인증서 SHA-256:', fp)
+    print('다음: python3 tools/jupjup.py upload jupjup', out.relative_to(ROOT))
 
 
 def cmd_store(args):
@@ -857,6 +921,9 @@ def main():
     p.add_argument('--ntfy', help='ntfy.sh 알림 주제')
     p.add_argument('--stats', help='abacus 횟수 이름공간')
     p.set_defaults(fn=cmd_store)
+
+    p = sub.add_parser('app-build', parents=[common], help='줍줍스토어 앱 빌드 (서명, assetlinks.json)')
+    p.set_defaults(fn=cmd_app_build)
 
     p = sub.add_parser('repack', parents=[common], help='예전에 올린 웹 게임을 압축해서 다시 싸기')
     p.set_defaults(fn=cmd_repack)

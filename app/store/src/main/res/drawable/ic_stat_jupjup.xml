@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 알림 아이콘: 줍줍스토어 타일 모양(흰색 실루엣) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="100" android:viewportHeight="100">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M23,22H35A9,9 0 0 1 44,31V43A9,9 0 0 1 35,52H23A9,9 0 0 1 14,43V31A9,9 0 0 1 23,22Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M23,58H35A9,9 0 0 1 44,67V79A9,9 0 0 1 35,88H23A9,9 0 0 1 14,79V67A9,9 0 0 1 23,58Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M59,58H71A9,9 0 0 1 80,67V79A9,9 0 0 1 71,88H59A9,9 0 0 1 50,79V67A9,9 0 0 1 59,58Z" />
+    <group android:pivotX="67" android:pivotY="35" android:rotation="14">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M60.5,19H73.5A9.5,9.5 0 0 1 83,28.5V41.5A9.5,9.5 0 0 1 73.5,51H60.5A9.5,9.5 0 0 1 51,41.5V28.5A9.5,9.5 0 0 1 60.5,19Z" />
+    </group>
+</vector>
