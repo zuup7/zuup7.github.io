@@ -5,7 +5,9 @@ zuup7이 만든 APK와 웹 게임을, 링크를 받은 사람만 받을 수 있�
 ## 구조
 
 - `index.html`: 스토어 화면 전부(목록, 상세, 다운로드, 웹 게임 실행, 공유 QR, 도움말). 빌드 과정 없음.
+- `sw.js`: 서비스 워커. 다운로드를 누르면 APK 조각을 받아 풀면서 바로 크롬 다운로드로 넘긴다(저장하기를 한 번 더 누를 필요 없음). 다른 요청은 건드리지 않고 캐시도 안 한다. 서비스 워커가 없으면 예전처럼 화면에서 다 받은 뒤 저장한다.
 - `d/`: 암호화된 데이터. `c.bin`이 목록(카탈로그)이고, 나머지는 APK·HTML·스크린샷 조각이다.
+- 웹 게임(HTML)은 gzip으로 줄인 다음 암호화한다(카탈로그 `file.z = "gzip"`). 암호문은 서버가 못 줄이기 때문이다. 브라우저는 DecompressionStream으로 푼다.
 - `tools/jupjup.py`: 올리기, 소개 고치기, 링크 바꾸기 도구.
 - 키는 스토어 링크의 `#` 뒤 22글자다. 사용자가 링크를 주면 `--link`로 넘긴다. 한 번 넘기면 `.jupjup-key`에 저장되고 깃에는 안 올라간다.
 - 브라우저는 링크 속 키로 `d/` 파일을 풀어서 보여 준다(AES-GCM, 키는 HKDF로 만든다). 키 없이 들어오면 잠금 화면만 보인다.
@@ -38,6 +40,7 @@ python3 tools/jupjup.py set <id> --before <다른 id>         # 순서 옮기기
 python3 tools/jupjup.py list                                # 목록과 링크 보기
 python3 tools/jupjup.py remove <id>                         # 지우기
 python3 tools/jupjup.py check --clean                       # 파일 확인, 안 쓰는 조각 지우기
+python3 tools/jupjup.py repack                              # 예전에 그대로 올린 웹 게임을 압축해서 다시 싸기
 ```
 
 ## 다운로드 알림과 받은 횟수

@@ -252,6 +252,7 @@ const UA = navigator.userAgent;
 const isIOS = /iPhone|iPad|iPod/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
 const isAndroid = /Android/i.test(UA);
 const inKakao = /KAKAOTALK/i.test(UA);
+let GALAXY = /SamsungBrowser|; SM-[A-Z0-9]/i.test(UA) ? true : null;
 const inApp = inKakao || /Instagram|FBAN|FBAV|FB_IAB|Line\/|NAVER\(inapp|everytimeApp|DaumApps|; wv\)/i.test(UA);
 const SDK = {19: '4.4', 21: '5.0', 22: '5.1', 23: '6.0', 24: '7.0', 25: '7.1', 26: '8.0', 27: '8.1', 28: '9', 29: '10', 30: '11', 31: '12', 32: '12L', 33: '13', 34: '14', 35: '15', 36: '16'};
 const P = {
@@ -414,6 +415,12 @@ async function grab(path, opt = {}) {
   for (const b of bufs) { out.set(b, o); o += b.length; }
   return out;
 }
+/* 웹 게임은 올릴 때 gzip으로 줄여 두었다(암호문은 서버가 못 줄여서). 브라우저 기본 기능으로 푼다. */
+async function gunzip(parts) {
+  if (typeof DecompressionStream !== 'function') throw new Error('old');
+  const s = new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(s).arrayBuffer());
+}
 async function openFile(parts, opt) { const out = []; for (const p of parts) out.push(await unseal(await grab(p.src, opt), p.src)); return out; }
 
 const mb = n => { n = +n || 0; if (n < 1048576) return Math.max(1, Math.round(n / 1024)) + 'KB'; const v = n / 1048576; return (v >= 100 ? Math.round(v) : v.toFixed(1).replace(/\.0$/, '')) + 'MB'; };
@@ -503,6 +510,7 @@ function runSearch(q) {
 }
 function viewHelp() {
   const qa = [
+    ['갤럭시에서 설치할 수 없다고 나와요', '갤럭시의 <b>보안 위험 자동 차단</b> 때문이에요. 요즘 나온 갤럭시는 처음부터 켜져 있어요. <b>설정</b> → <b>보안 및 개인정보 보호</b> → <b>보안 위험 자동 차단</b>을 끄고 다시 설치해 주세요. 다 깔고 다시 켜도 되지만, 업데이트할 때 또 꺼야 할 수 있어요. 그래도 악성 앱으로 의심된다는 창이 뜨면 플레이스토어에서 <b>Files by Google</b> 앱을 받아서, 거기서 다운로드 폴더의 파일을 눌러 설치해 보세요.'],
     ['Play 프로텍트 경고가 떠요', '플레이스토어에 없는 앱이라 뜨는 거예요. <b>세부정보 더보기</b>를 펼치고 <b>무시하고 설치</b>(폰에 따라 <b>그래도 설치</b>)를 누르면 돼요. 앱을 검사할지 물어보면 검사해도 괜찮아요.'],
     ['앱이 설치되지 않았다고 나와요', '예전에 깔린 버전이랑 서명이 다르거나, 깔린 버전이 더 최신이라 그래요. 원래 앱을 지우고 다시 설치해 주세요. 지우면 앱 안에 저장된 기록이 사라질 수 있어요.'],
     ['받은 파일이 안 보여요', '<b>내 파일</b>이나 <b>파일</b> 앱에서 <b>다운로드</b> 폴더를 열어 보세요. 이름이 .apk로 끝나는 파일이에요.'],
@@ -514,8 +522,9 @@ function viewHelp() {
   return `<h2 class="sec">처음 설치할 때</h2><ol class="steps pad">
 <li>앱 화면에서 <b>다운로드</b>를 눌러요. 크롬이 위험할 수 있는 파일이라고 하면 <b>다운로드</b>를 한 번 더 눌러요.</li>
 <li>다 받아지면 화면 아래나 알림에 뜨는 <b>열기</b>를 눌러요.</li>
-<li>설치가 막혔다는 창이 뜨면 <b>설정</b>에 들어가서 <b>이 출처 허용</b>을 켜요. 처음 한 번만 하면 돼요.</li>
-<li><b>설치</b>를 누르면 끝이에요.</li></ol>
+<li>갤럭시에서 <b>설치할 수 없음</b> 창이 뜨면 <b>설정</b> → <b>보안 및 개인정보 보호</b> → <b>보안 위험 자동 차단</b>을 잠깐 꺼요.</li>
+<li><b>이 출처 허용</b>을 켜라고 나오면 켜요. 처음 한 번만 하면 돼요.</li>
+<li><b>설치</b>를 누르면 끝이에요. Play 프로텍트 창이 뜨면 <b>세부정보 더보기</b> → <b>무시하고 설치</b>를 눌러요.</li></ol>
 <h2 class="sec">이럴 땐 이렇게</h2><div class="qa">${qa.map(([q, a]) => `<details><summary>${q}${ic('down')}</summary><p>${a}</p></details>`).join('')}</div>
 ${statsNs() || ntfyTopic() ? `<h2 class="sec">만든 사람용</h2><div class="pad">
 <label class="switch"><span>이 폰은 만든 사람 폰이에요</span><input type="checkbox" id="me"${ME() ? ' checked' : ''}></label>
@@ -601,8 +610,41 @@ function actHtml(a) {
 }
 function paintAct(a) { const el = document.getElementById('act'); if (el && VIEW === 'app:' + a.id) el.innerHTML = actHtml(a); }
 
+/* 서비스 워커가 있으면 조각을 풀면서 바로 크롬 다운로드로 넘긴다. 다운로드를 한 번만 누르면 되고, 진행은 크롬 알림에 나온다.
+   서비스 워커가 아직 없으면(처음 들어온 순간 등) 예전처럼 화면에서 다 받은 다음 저장한다. */
+let SWJOB = null;
+async function swDownload(a) {
+  const c = navigator.serviceWorker && navigator.serviceWorker.controller;
+  if (!c || typeof ReadableStream !== 'function' || !KEY) return false;
+  const job = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/[^\w-]/g, '');
+  const name = a.file.name || a.id + '.apk';
+  const ok = await new Promise(res => {
+    const ch = new MessageChannel(), t = setTimeout(() => res(false), 1500);
+    ch.port1.onmessage = e => { clearTimeout(t); res(!!(e.data && e.data.ok)); };
+    try { c.postMessage({type: 'dl', job, id: a.id, name, size: +a.size || 0, parts: a.file.parts.map(p => ({src: p.src})), key: KEY}, [ch.port2]); } catch { clearTimeout(t); res(false); }
+  });
+  if (!ok) return false;
+  SWJOB = {job, id: a.id, name};
+  const l = document.createElement('a');
+  l.href = 'dl/' + job + '/' + encodeURIComponent(name);
+  document.body.append(l); l.click(); l.remove();
+  return true;
+}
+function swMessage(e) {
+  const d = e.data;
+  if (!d || d.type !== 'dl' || !SWJOB || d.job !== SWJOB.job) return;
+  const a = findApp(d.id);
+  if (d.state === 'start' && a) track(a, 'dl');
+  if (d.state === 'fail') toast('받다가 끊겼어요. 다운로드를 다시 눌러 주세요');
+}
 async function startDl(a) {
   if (DL && DL.busy) return toast('다른 파일을 받고 있어요');
+  if (await swDownload(a)) {
+    if (DL && DL.url) URL.revokeObjectURL(DL.url);
+    DL = null; paintAct(a);
+    if (SHEET && SHEET.name === 'done') SHEET.w.querySelector('.sheet').innerHTML = '<div class="grab"></div>' + sheetDone(a); else openSheet('done', a.id);
+    return;
+  }
   if (DL && DL.url) URL.revokeObjectURL(DL.url);
   const ctrl = new AbortController(), t0 = performance.now();
   const total = a.file.parts.reduce((s, p) => s + (+p.n || 0), 0) || 1;
@@ -649,20 +691,34 @@ function sheetShare() {
   return `<h3>친구 초대하기</h3><p>QR을 찍거나 링크를 받은 사람만 들어올 수 있어요. 믿을 만한 친구한테만 보내 주세요.</p>${q ? `<div class="qr">${q}</div>` : ''}
 <div class="duo"><button class="btn sec2" data-act="copy">${ic('link')}링크 복사</button>${navigator.share ? `<button class="btn pri" data-act="nshare">${ic('share')}보내기</button>` : ''}</div>`;
 }
+/* 설치 단계. 갤럭시는 보안 위험 자동 차단이 켜져 있으면(One UI 6.1.1 이상으로 나온 폰은 처음부터 켜져 있음) 설치가 막혀서 그 단계를 넣는다. */
+function galaxyStep() {
+  if (!isAndroid || GALAXY === false) return '';
+  return `<li>${GALAXY ? '' : '갤럭시에서 '}<b>설치할 수 없음</b> 창이 뜨면 <b>설정</b> → <b>보안 및 개인정보 보호</b> → <b>보안 위험 자동 차단</b>을 잠깐 꺼요.</li>`;
+}
+function installSteps(a) {
+  return `${galaxyStep()}
+<li><b>이 출처 허용</b>을 켜라고 나오면 켜요. 처음 한 번만 하면 돼요.</li>
+<li><b>설치</b>를 눌러요. Play 프로텍트 창이 뜨면 <b>세부정보 더보기</b>를 펼치고 <b>무시하고 설치</b>를 눌러요.${a.resign ? ' 이번 버전은 원래 앱을 먼저 지워 주세요.' : ''}</li>`;
+}
 function sheetDone(a) {
-  const need = DL && DL.need;
-  return `<h3>${need ? '다 받았어요' : '저장했어요'}</h3><p class="fname">${esc(DL ? DL.name : '')}</p><ol class="steps">
+  if (!(DL && DL.url)) return `<h3>다운로드를 시작했어요</h3><p class="fname">${esc(SWJOB ? SWJOB.name : '')}</p><ol class="steps">
+<li>크롬이 위험할 수 있는 파일이라고 하면 <b>다운로드</b>를 눌러요.</li>
+<li>다 받아지면 알림이나 화면 아래에 뜨는 <b>열기</b>를 눌러요. 받는 동안 이 화면은 닫아도 돼요.</li>
+${installSteps(a)}</ol>
+<div class="duo"><button class="btn sec2" data-act="dl">다시 받기</button><button class="btn pri" data-act="close">확인</button></div>`;
+  const need = DL.need;
+  return `<h3>${need ? '다 받았어요' : '저장했어요'}</h3><p class="fname">${esc(DL.name)}</p><ol class="steps">
 ${need ? '<li>아래 <b>설치 파일 저장하기</b>를 눌러요.</li>' : ''}
 <li>화면 아래나 알림에 뜨는 <b>열기</b>를 눌러요. 안 보이면 <b>파일</b> 앱의 <b>다운로드</b> 폴더에 있어요.</li>
-<li>설치가 막혔다고 나오면 <b>설정</b>에서 <b>이 출처 허용</b>을 켜요.</li>
-<li><b>설치</b>를 누르면 끝이에요.${a.resign ? ' 이번 버전은 원래 앱을 먼저 지워 주세요.' : ''}</li></ol>
+${installSteps(a)}</ol>
 <div class="duo">${need ? `<button class="btn pri" data-act="save">${ic('dl')}설치 파일 저장하기</button>` : '<button class="btn sec2" data-act="save">다시 저장하기</button><button class="btn pri" data-act="close">확인</button>'}</div>`;
 }
 function openSheet(name, id) { history.pushState({...(history.state || {}), sheet: name, sid: id || ''}, '', location.href); DEPTH++; showSheet(name, id); }
 function showSheet(name, id) {
   hideSheet(true);
   const a = id ? findApp(id) : null;
-  const html = name === 'share' ? sheetShare() : name === 'done' && a && DL && DL.url ? sheetDone(a) : '';
+  const html = name === 'share' ? sheetShare() : name === 'done' && a && ((DL && DL.url && DL.id === a.id) || (SWJOB && SWJOB.id === a.id)) ? sheetDone(a) : '';
   if (!html) return;
   const w = document.createElement('div');
   w.className = 'sheet-wrap';
@@ -690,14 +746,15 @@ async function openPlayer(a) {
   const nav = window.navigation, cur = nav && nav.currentEntry, back1 = cur && cur.index > 0 ? nav.entries()[cur.index - 1] : null;
   PLAYER = {id: a.id, el, url: '', hlen: history.length, key: back1 ? back1.key : ''};
   try {
-    const parts = await openFile(a.file.parts);
+    let parts = await openFile(a.file.parts);
+    if (a.file.z === 'gzip') parts = [await gunzip(parts)];
     if (!PLAYER || PLAYER.el !== el) return;
     PLAYER.url = URL.createObjectURL(new Blob(parts, {type: 'text/html;charset=utf-8'}));
     const f = document.createElement('iframe');
     f.src = PLAYER.url; f.allow = 'fullscreen; autoplay'; f.title = a.name;
     el.querySelector('.wait').replaceWith(f);
     track(a, 'play');
-  } catch { const wt = el.querySelector('.wait'); if (wt) wt.textContent = '불러오지 못했어요. 나갔다가 다시 들어와 주세요.'; }
+  } catch (e) { const wt = el.querySelector('.wait'); if (wt) wt.textContent = e.message === 'old' ? '이 브라우저로는 열 수 없어요. 브라우저를 최신으로 업데이트해 주세요.' : '불러오지 못했어요. 나갔다가 다시 들어와 주세요.'; }
 }
 function exitPlayer() {
   const p = PLAYER;
@@ -901,6 +958,12 @@ async function boot() {
   history.replaceState(st, '', location.pathname + location.search + '#' + SECRET);
   route(st);
   countVisit();
+  if ('serviceWorker' in navigator && isSecureContext && !isIOS) {
+    navigator.serviceWorker.addEventListener('message', swMessage);
+    navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).catch(() => {});
+  }
+  if (GALAXY === null && isAndroid && navigator.userAgentData && navigator.userAgentData.getHighEntropyValues)
+    navigator.userAgentData.getHighEntropyValues(['model']).then(v => { if (v && v.model) GALAXY = /^SM-/i.test(v.model); }).catch(() => {});
 }
 boot();
 }

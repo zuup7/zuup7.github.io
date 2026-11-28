@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import base64
 import datetime as dt
+import gzip
 import hashlib
 import io
 import json
@@ -163,6 +164,17 @@ def put_file(aes: AESGCM, data: bytes) -> list[dict]:
 
 def read_file(aes: AESGCM, parts: list[dict]) -> bytes:
     return b''.join(unseal(aes, (ROOT / p['src']).read_bytes(), p['src']) for p in parts)
+
+
+def pack(data: bytes) -> bytes:
+    """웹 게임(HTML)은 암호화하기 전에 gzip으로 줄인다. 암호문은 서버가 줄여 줄 수 없어서, 안 하면 원래 크기 그대로 받게 된다."""
+    return gzip.compress(data, compresslevel=9, mtime=0)
+
+
+def file_data(aes: AESGCM, f: dict) -> bytes:
+    """올린 파일을 원래 모양으로 꺼낸다(줄여 둔 웹 게임은 풀어서)."""
+    raw = read_file(aes, f['parts'])
+    return gzip.decompress(raw) if f.get('z') == 'gzip' else raw
 
 
 def drop(parts) -> None:
@@ -636,7 +648,9 @@ def cmd_upload(args):
             a['name'] = info['label']
         fname = f"{safe_name(a['name'])}_{a['version']}.apk"
         label = info['label']
+        zip_it = False
     elif path.suffix.lower() in ('.html', '.htm'):
+        zip_it = True
         a.update(type='web')
         a['version'] = args.version or prev_version or '1.0'
         for k in ('package', 'code', 'minSdk', 'perms', 'signer', 'resign'):
@@ -650,7 +664,8 @@ def cmd_upload(args):
         hist.insert(0, {'version': prev_version, 'date': a.get('updated'), 'changes': a.get('changes', [])})
         del hist[10:]
         drop(a['file'].get('parts'))
-    a['file'] = {'name': fname, 'parts': put_file(aes, data)}
+    payload = pack(data) if zip_it else data
+    a['file'] = {'name': fname, 'parts': put_file(aes, payload), **({'z': 'gzip'} if zip_it else {})}
     a['size'] = len(data)
     a['sha256'] = hashlib.sha256(data).hexdigest()
     if args.changes:
@@ -660,7 +675,8 @@ def cmd_upload(args):
     a['updated'] = today()
     a.setdefault('added', today())
     save_cat(aes, cat, secret)
-    print(f"{a['id']}: {a['name']} {a['version']} 올림 ({len(data) / 1048576:.1f}MB, 조각 {len(a['file']['parts'])}개)"
+    print(f"{a['id']}: {a['name']} {a['version']} 올림 ({len(data) / 1048576:.1f}MB"
+          + (f" → 압축 {len(payload) / 1048576:.1f}MB" if zip_it else '') + f", 조각 {len(a['file']['parts'])}개)"
           + (f" / APK 속 이름: {label}" if label else ''))
     for w in warns:
         print('주의:', w)
@@ -692,7 +708,7 @@ def cmd_export(args):
     secret = get_secret(args)
     aes = derive(secret)
     a = need(load_cat(aes), args.id)
-    Path(args.out).write_bytes(read_file(aes, a['file']['parts']))
+    Path(args.out).write_bytes(file_data(aes, a['file']))
     print('꺼냄:', args.out)
 
 
@@ -720,6 +736,29 @@ def cmd_rotate(args):
     save_cat(aes, cat, new)
     print('새 링크:', link_for(cat, new))
     print('예전 링크는 이제 안 열려요. 계속 쓸 친구한테 새 링크를 보내 주세요.')
+
+
+def cmd_repack(args):
+    """예전에 그대로 올린 웹 게임을 gzip으로 줄여서 다시 싼다. 버전, 바뀐 점, 지난 업데이트는 그대로 둔다."""
+    secret = get_secret(args)
+    aes = derive(secret)
+    cat = load_cat(aes)
+    stale = []
+    for a in cat['apps']:
+        f = a.get('file')
+        if not f or a.get('type') != 'web' or f.get('z') == 'gzip':
+            continue
+        data = read_file(aes, f['parts'])
+        if a.get('sha256') and hashlib.sha256(data).hexdigest() != a['sha256']:
+            sys.exit(f"{a['id']} 파일이 깨져 있어서 다시 싸지 않았어요.")
+        stale += f['parts']
+        f['parts'] = put_file(aes, pack(data))
+        f['z'] = 'gzip'
+        print(f"{a['id']:<14} {len(data) / 1048576:.2f}MB → {sum(p['n'] for p in f['parts']) / 1048576:.2f}MB")
+    if stale:
+        save_cat(aes, cat, secret)
+        drop(stale)
+    print(f"다시 싼 웹 게임 {len({p['src'].split('-')[0] for p in stale})}개")
 
 
 def cmd_store(args):
@@ -751,7 +790,7 @@ def cmd_check(args):
     bad = 0
     for a in cat['apps']:
         if a.get('file'):
-            data = read_file(aes, a['file']['parts'])
+            data = file_data(aes, a['file'])
             ok = hashlib.sha256(data).hexdigest() == a.get('sha256', hashlib.sha256(data).hexdigest())
             bad += not ok
             print(f"{a['id']:<14} {'OK' if ok else '깨짐'}")
@@ -818,6 +857,9 @@ def main():
     p.add_argument('--ntfy', help='ntfy.sh 알림 주제')
     p.add_argument('--stats', help='abacus 횟수 이름공간')
     p.set_defaults(fn=cmd_store)
+
+    p = sub.add_parser('repack', parents=[common], help='예전에 올린 웹 게임을 압축해서 다시 싸기')
+    p.set_defaults(fn=cmd_repack)
 
     p = sub.add_parser('check', parents=[common], help='파일이 다 멀쩡한지 확인')
     p.add_argument('--clean', action='store_true', help='안 쓰는 파일 지우기')
