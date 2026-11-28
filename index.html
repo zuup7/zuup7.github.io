@@ -200,6 +200,14 @@ details>summary::-webkit-details-marker{display:none}
 .c-top b{font-size:14.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .c-top span{flex:none;font-size:12.5px;color:var(--sub)}
 .blk .c-b p{margin-top:2px;color:var(--ink);font-size:14.5px;overflow-wrap:anywhere}
+.c-del{margin-left:auto;padding:2px 0 2px 10px;font-size:13px;color:var(--sub)}
+.c-prev{margin:2px 0 16px;padding:2px 14px 10px;border-radius:14px;background:var(--bg2)}
+.c-prev p{margin:2px 0 0;color:var(--ink);font-size:14.5px;overflow-wrap:anywhere}
+.okey{margin:14px 0 4px;padding:14px 16px;border-radius:16px;background:var(--bg2)}
+.okey b{font-size:15px}
+.okey .meta{white-space:normal;margin:2px 0 10px}
+.okey-row{display:flex;gap:8px}
+.okey-row input{flex:1;height:40px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px}
 @media (prefers-color-scheme:dark){.av{background:hsl(var(--h) 30% 24%);color:hsl(var(--h) 75% 82%)}}
 .dash{margin:14px 0 4px;padding:16px 16px 12px;border-radius:16px;background:var(--bg2)}
 .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -669,7 +677,7 @@ function viewHelp() {
     ['카톡에서 열었더니 다운로드가 안 돼요', '카톡 안 브라우저에서는 막힐 때가 있어요. 오른쪽 위 메뉴에서 <b>다른 브라우저로 열기</b>를 눌러 크롬에서 열어 주세요.'],
     ['아이폰도 되나요?', 'APK는 안드로이드 전용이라 아이폰에는 설치가 안 돼요. 웹 게임은 아이폰에서도 바로 할 수 있어요.'],
     ['업데이트는 어떻게 해요?', '목록에 <b>업데이트</b> 표시가 붙으면 앱 화면에서 다시 다운로드해서 설치하면 돼요. 보통은 기록이 그대로 남아요.'],
-    ['링크를 잃어버렸어요', '이 브라우저로 한 번 들어왔으면 주소만 쳐도 다시 들어와져요. 다른 폰이면 링크를 다시 받아야 해요.'], ...(cmtCfg() ? [['댓글은 누가 볼 수 있어요?', '이 링크를 받은 사람만 볼 수 있어요. 올린 댓글은 고치거나 지울 수 없으니, 지우고 싶은 댓글이 있으면 만든 사람에게 말해 주세요.']] : [])
+    ['링크를 잃어버렸어요', '이 브라우저로 한 번 들어왔으면 주소만 쳐도 다시 들어와져요. 다른 폰이면 링크를 다시 받아야 해요.'], ...(cmtCfg() ? [['댓글은 누가 볼 수 있어요?', '이 링크를 받은 사람만 볼 수 있어요. 내가 쓴 댓글은 쓴 폰에서 삭제를 눌러 지울 수 있어요. 다른 폰에서 쓴 댓글은 만든 사람에게 지워 달라고 하면 돼요.']] : [])
   ];
   return `<button class="gcard" data-act="guide">${ic('photo')}<span class="t2"><b>사진으로 보는 설치 방법</b><span>다운로드부터 실행까지 한 단계씩 보여 줘요</span></span>${ic('next')}</button>
 <h2 class="sec">처음 설치할 때</h2><ol class="steps pad">
@@ -685,7 +693,8 @@ ${ownerHtml()}
 const qaHtml = qa => `<h2 class="sec">이럴 땐 이렇게</h2><div class="qa">${qa.map(([q, a]) => `<details><summary>${q}${ic('down')}</summary><p>${a}</p></details>`).join('')}</div>`;
 const ownerHtml = () => statsNs() || ntfyTopic() ? `<h2 class="sec">만든 사람용</h2><div class="pad">
 <label class="switch"><span>이 폰은 만든 사람 폰이에요</span><input type="checkbox" id="me"${ME() ? ' checked' : ''}></label>
-<p class="meta" style="white-space:normal">켜 두면 이 폰은 방문, 다운로드, 하트를 세지 않고 다운로드 알림도 안 보내요. 아래에 들어온 사람 수와 앱마다 받은 횟수가 나와요.${cmtCfg() && ME() ? ' 지우고 싶은 댓글은 파이어베이스 콘솔의 Realtime Database 데이터 탭에서 지우면 돼요.' : ''}</p>
+<p class="meta" style="white-space:normal">켜 두면 이 폰은 방문, 다운로드, 하트를 세지 않고 다운로드 알림도 안 보내요. 아래에 들어온 사람 수와 앱마다 받은 횟수가 나와요.</p>
+${cmtCfg() ? '<div class="okey" id="okeybox">' + okeyHtml() + '</div>' : ''}
 <div id="counts"></div></div>` : '';
 /* 앱 안의 도움말: 다운로드·파일 찾기 대신 앱이 바로 설치하는 순서로 안내한다. */
 function notifyOn() { try { return typeof NATIVE.notifyOn === 'function' ? !!NATIVE.notifyOn() : null; } catch { return null; } }
@@ -696,7 +705,7 @@ function viewHelpApp() {
     ['Play 프로텍트 경고가 떠요', '플레이스토어에 없는 앱이라 뜨는 거예요. <b>세부정보 더보기</b>를 펼치고 <b>무시하고 설치</b>(폰에 따라 <b>그래도 설치</b>)를 누르면 돼요. 앱을 검사할지 물어보면 검사해도 괜찮아요.'],
     ['서명이 다르다고 나와요', '예전에 다른 곳에서 받은 버전이 깔려 있어서 그래요. 원래 앱을 지우고 다시 설치해 주세요. 지우면 앱 안에 저장된 기록이 사라질 수 있어요.'],
     ['업데이트는 어떻게 해요?', '새 버전이 올라오면 알림이 와요. 알림을 누르거나 목록 맨 위 <b>업데이트</b>를 누르면 돼요. 보통은 앱 안 기록이 그대로 남아요.'],
-    ['링크를 또 받아야 하나요?', '아니요. 한 번 들어오면 앱이 링크를 기억해서 다음부터는 그냥 열면 돼요. 링크가 바뀌면 새 링크를 한 번 눌러 주세요.'], ...(cmtCfg() ? [['댓글은 누가 볼 수 있어요?', '이 링크를 받은 사람만 볼 수 있어요. 올린 댓글은 고치거나 지울 수 없으니, 지우고 싶은 댓글이 있으면 만든 사람에게 말해 주세요.']] : [])
+    ['링크를 또 받아야 하나요?', '아니요. 한 번 들어오면 앱이 링크를 기억해서 다음부터는 그냥 열면 돼요. 링크가 바뀌면 새 링크를 한 번 눌러 주세요.'], ...(cmtCfg() ? [['댓글은 누가 볼 수 있어요?', '이 링크를 받은 사람만 볼 수 있어요. 내가 쓴 댓글은 쓴 폰에서 삭제를 눌러 지울 수 있어요. 다른 폰에서 쓴 댓글은 만든 사람에게 지워 달라고 하면 돼요.']] : [])
   ];
   const st = nstat();
   return `<button class="gcard" data-act="guide">${ic('photo')}<span class="t2"><b>사진으로 보는 설치 방법</b><span>설치 버튼부터 실행까지 한 단계씩 보여 줘요</span></span>${ic('next')}</button>
@@ -1037,12 +1046,13 @@ ${installSteps(a)}</ol>
 function openSheet(name, id) { history.pushState({...(history.state || {}), sheet: name, sid: id || ''}, '', location.href); DEPTH++; showSheet(name, id); }
 function showSheet(name, id) {
   hideSheet(true);
-  const a = id ? findApp(id) : null;
-  const html = name === 'share' ? sheetShare() : name === 'done' && a && ((DL && DL.url && DL.id === a.id) || (SWJOB && SWJOB.id === a.id)) ? sheetDone(a) : '';
+  const [aid, ck] = String(id || '').split('|');
+  const a = aid ? findApp(aid) : null;
+  const html = name === 'share' ? sheetShare() : name === 'done' && a && ((DL && DL.url && DL.id === a.id) || (SWJOB && SWJOB.id === a.id)) ? sheetDone(a) : name === 'cdel' && a && ck ? sheetCdel(a, ck) : '';
   if (!html) return;
   const w = document.createElement('div');
   w.className = 'sheet-wrap';
-  w.innerHTML = `<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${name === 'share' ? '친구 초대하기' : '설치 안내'}"><div class="grab"></div>${html}</div>`;
+  w.innerHTML = `<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${name === 'share' ? '친구 초대하기' : name === 'cdel' ? '댓글 지우기' : '설치 안내'}"><div class="grab"></div>${html}</div>`;
   document.body.append(w);
   SHEET = {w, name, id};
   requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('open')));
@@ -1089,7 +1099,7 @@ function closePlayer() { if (!PLAYER) return; PLAYER.el.remove(); if (PLAYER.url
    한마디는 ntfy로 만든 사람에게만 알림으로 가고, 댓글은 파이어베이스에 올라가서 링크 받은 사람 모두에게 보인다. */
 const SAYK = {
   say: {title: '한마디 쓰기', send: '보내기', ph: '버그, 바라는 점, 재밌었던 점 뭐든 좋아요', name: '이름 (안 써도 돼요)', note: '보낸 글은 만든 사람 폰에 알림으로 가요. 이름을 안 쓰면 누가 보냈는지 몰라요.'},
-  cmt: {title: '댓글 쓰기', send: '올리기', ph: '해 본 느낌, 꿀팁, 하고 싶은 말을 남겨 주세요', name: '이름 (안 쓰면 익명)', note: '댓글은 이 링크를 받은 사람 모두에게 보여요. 올린 다음에는 고치거나 지울 수 없어요.'}
+  cmt: {title: '댓글 쓰기', send: '올리기', ph: '해 본 느낌, 꿀팁, 하고 싶은 말을 남겨 주세요', name: '이름 (안 쓰면 익명)', note: '댓글은 이 링크를 받은 사람 모두에게 보여요. 올린 댓글은 이 폰에서 지울 수 있어요.'}
 };
 function openSay(a, kind = 'say') {
   if (SAY && SAY.id === a.id && SAY.kind === kind) return;
@@ -1140,8 +1150,21 @@ async function sendSay(a) {
 }
 
 /* 댓글: 파이어베이스 Realtime Database(REST)에 앱마다 쌓는다. 방 이름(ns)과 주소는 카탈로그 안에만 있어서 링크 없는 사람은 못 찾는다.
-   규칙(tools/jupjup.py comments rules)으로 새로 쓰기만 되고 고치기·지우기는 막혀 있다. 지우는 건 파이어베이스 콘솔에서 한다. */
+   규칙(tools/jupjup.py comments rules)으로 새로 쓰기와 지우기만 된다. 고치기는 막혀 있다.
+   지우기: 댓글을 올릴 때 지우기 키를 함께 _k/<앱>/<id>에 넣고(아무도 못 읽음) 이 폰에만 기억해 둔다.
+   지울 때 같은 키를 _p/<앱>/<id>에 같이 써야 규칙이 지우기를 허락한다. 만든 사람은 규칙에 적힌 관리 키로 아무 댓글이나 지운다. */
 const CMTS = new Map();
+const PUSH = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
+const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => PUSH[b & 63]).join('');
+/* 파이어베이스 push id와 같은 꼴: 시간 8글자 + 무작위 12글자라서 이름순이 곧 시간순이다. */
+function pushId() { let n = Date.now(), t = ''; for (let i = 0; i < 8; i++) { t = PUSH[n % 64] + t; n = Math.floor(n / 64); } return t + rnd(12); }
+const myToks = () => { try { const m = JSON.parse(ls.get('jj.ck') || '{}'); return m && typeof m === 'object' ? m : {}; } catch { return {}; } };
+const myTok = (a, k) => { const v = myToks()[a.id + '/' + k]; return typeof v === 'string' ? v : ''; };
+function setTok(a, k, v) { const m = myToks(); if (v) m[a.id + '/' + k] = v; else delete m[a.id + '/' + k]; ls.set('jj.ck', JSON.stringify(m)); }
+const ownerKey = () => { const v = ls.get('jj.ok'); return v && /^[\w-]{20,64}$/.test(v) ? v : ''; };
+const canDel = (a, c) => !!(myTok(a, c.k) || ownerKey());
+const cmtRoot = () => { const c = cmtCfg(); return `${c.url}/${c.ns}.json`; };
+const patch = body => fetch(cmtRoot(), {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
 const cmtCfg = () => { const c = CAT && CAT.store && CAT.store.comments; return c && /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebasedatabase\.app|firebaseio\.com)$/.test(c.url || '') && /^[A-Za-z0-9]{8,40}$/.test(c.ns || '') ? c : null; };
 const cmtUrl = (a, q = '') => { const c = cmtCfg(); return `${c.url}/${c.ns}/${encodeURIComponent(a.id)}.json${q}`; };
 async function loadComments(a, fresh) {
@@ -1170,7 +1193,7 @@ function since(t) {
   return d.getFullYear() === new Date().getFullYear() ? `${d.getMonth() + 1}월 ${d.getDate()}일` : `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
 }
 const hue = n => [...n].reduce((h, c) => (h * 31 + c.codePointAt(0)) % 360, 7);
-const cmtItem = c => `<div class="cmt"><span class="av" style="--h:${hue(c.n)}" aria-hidden="true">${esc([...c.n][0] || '?')}</span><div class="c-b"><div class="c-top"><b>${esc(c.n)}</b><span>${since(c.t)}</span></div><p>${esc(c.m)}</p></div></div>`;
+const cmtItem = (a, c, plain) => `<div class="cmt"><span class="av" style="--h:${hue(c.n)}" aria-hidden="true">${esc([...c.n][0] || '?')}</span><div class="c-b"><div class="c-top"><b>${esc(c.n)}</b><span>${since(c.t)}</span>${!plain && canDel(a, c) ? `<button class="c-del" data-act="cdel" data-k="${esc(c.k)}">삭제</button>` : ''}</div><p>${esc(c.m)}</p></div></div>`;
 /* max가 있으면 앱 화면용(최근 몇 개와 모두 보기), 없으면 댓글 전체 화면용. */
 function cmtBlock(a, max) {
   const s = CMTS.get(a.id), list = s && s.list;
@@ -1180,13 +1203,62 @@ function cmtBlock(a, max) {
   if (!s) body = '<p class="meta">댓글을 불러오는 중이에요</p>';
   else if (!list) body = '<p class="meta">댓글을 못 불러왔어요. <button class="link" data-act="cretry">다시 시도</button></p>';
   else if (!list.length) body = '<p class="meta">아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</p>';
-  else body = (max ? list.slice(0, max) : list).map(cmtItem).join('');
+  else body = (max ? list.slice(0, max) : list).map(c => cmtItem(a, c)).join('');
   return max ? head + body + write : head + write + body;
 }
 function paintComments(a) {
   const el = document.getElementById('cmts');
   if (el && (VIEW === 'app:' + a.id || VIEW === 'cmts:' + a.id)) el.innerHTML = cmtBlock(a, VIEW.startsWith('app:') ? 3 : 0);
 }
+function sheetCdel(a, k) {
+  const c = ((CMTS.get(a.id) || {}).list || []).find(x => x.k === k);
+  if (!c || !canDel(a, c)) return '';
+  return `<h3>댓글을 지울까요?</h3><p>지운 댓글은 다시 살릴 수 없어요.</p><div class="c-prev">${cmtItem(a, c, true)}</div>
+<div class="duo"><button class="btn sec2" data-act="close">취소</button><button class="btn pri" data-act="cdelok" data-k="${esc(k)}">지우기</button></div>`;
+}
+async function delComment(a, k, btn) {
+  if (!cmtCfg() || (btn && btn.disabled)) return;
+  const toks = [...new Set([myTok(a, k), ownerKey()].filter(Boolean))];
+  if (!toks.length) return;
+  if (btn) { btn.disabled = true; btn.textContent = '지우는 중'; }
+  let ok = false, denied = false;
+  for (const tok of toks) {
+    try {
+      const r = await patch({[`${a.id}/${k}`]: null, [`_p/${a.id}/${k}`]: tok});
+      if (r.ok) { ok = true; break; }
+      if (r.status === 401 || r.status === 403) denied = true;
+    } catch {}
+  }
+  if (!ok) {
+    if (btn) { btn.disabled = false; btn.textContent = '지우기'; }
+    return toast(denied ? '지울 수 없는 댓글이에요' : '못 지웠어요. 인터넷을 확인하고 다시 눌러 주세요');
+  }
+  setTok(a, k, '');
+  const s = CMTS.get(a.id);
+  if (s && s.list) s.list = s.list.filter(c => c.k !== k);
+  closeSheet();
+  paintComments(a);
+  toast('댓글을 지웠어요');
+}
+/* 만든 사람 관리 키: 규칙에만 적혀 있고 카탈로그에는 없다. 맞는지는 아무 댓글도 안 건드리는 자리(_p/__check/__probe)에 써 보고 안다. */
+async function saveOwnerKey() {
+  const el = document.getElementById('okey'), v = el ? el.value.trim() : '';
+  if (!/^[\w-]{20,64}$/.test(v)) return toast('관리 키가 맞는지 다시 확인해 주세요');
+  let r = null;
+  try { r = await patch({'_p/__check/__probe': v}); } catch {}
+  if (!r) return toast('확인하지 못했어요. 인터넷을 확인해 주세요');
+  if (!r.ok) return toast('관리 키가 맞지 않아요');
+  ls.set('jj.ok', v);
+  paintOwnerKey();
+  toast('관리 키를 넣었어요. 이제 모든 댓글을 지울 수 있어요');
+}
+function okeyHtml() {
+  if (!cmtCfg()) return '';
+  return ownerKey()
+    ? '<b>댓글 관리 키</b><p class="meta">이 폰에 넣어 뒀어요. 모든 댓글에 삭제가 보여요.</p><button class="btn sec2 sm" data-act="okeyout">빼기</button>'
+    : '<b>댓글 관리 키</b><p class="meta">받은 관리 키를 넣으면 이 폰에서 모든 댓글을 지울 수 있어요.</p><div class="okey-row"><input id="okey" type="password" autocomplete="off" placeholder="관리 키" aria-label="댓글 관리 키"><button class="btn pri sm" data-act="okey">넣기</button></div>';
+}
+function paintOwnerKey() { const el = document.getElementById('okeybox'); if (el) el.innerHTML = okeyHtml(); }
 function viewComments(a) {
   return `<div class="say-app pad" style="margin:14px 0 0"><img class="ic sm" src="${iconOf(a)}" alt=""><span class="t2"><b>${esc(a.name)}</b><span class="meta">${esc([word(a), a.version].filter(Boolean).join(' · '))}</span></span></div><section class="blk" id="cmts" style="padding-top:8px">${cmtBlock(a, 0)}</section>`;
 }
@@ -1197,11 +1269,18 @@ async function sendComment(a) {
   if (Date.now() - lastCmt < 15000) return toast('조금 있다가 다시 올려 주세요');
   if (name) ls.set('jj.name', name); else ls.del('jj.name');
   SAY.busy = true; s.disabled = true; s.textContent = '올리는 중';
+  const body = {n: name || '익명', m: text, t: {'.sv': 'timestamp'}, d: devName()};
+  const id = pushId(), tok = rnd(32);
   let key = '';
   try {
-    const r = await fetch(cmtUrl(a), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({n: name || '익명', m: text, t: {'.sv': 'timestamp'}, d: devName()})});
-    const j = r.ok ? await r.json() : null;
-    key = j && typeof j.name === 'string' ? j.name : '';
+    const r = await patch({[`${a.id}/${id}`]: body, [`_k/${a.id}/${id}`]: tok});
+    if (r.ok) { key = id; setTok(a, id, tok); }
+    else if (r.status === 401 || r.status === 403) {
+      // 지우기 규칙을 아직 안 넣은 데이터베이스: 예전처럼 올린다(이 댓글은 만든 사람만 지울 수 있다).
+      const r2 = await fetch(cmtUrl(a), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+      const j = r2.ok ? await r2.json() : null;
+      key = j && typeof j.name === 'string' ? j.name : '';
+    }
   } catch {}
   if (!SAY || SAY.id !== a.id) return;
   SAY.busy = false; s.textContent = SAYK.cmt.send;
@@ -1370,6 +1449,10 @@ document.addEventListener('click', e => {
     case 'cwrite': return a && go({v: 'cmt', id: a.id, from: VIEW.startsWith('cmts:') ? 'cmts' : ''});
     case 'allc': return a && go({v: 'cmts', id: a.id});
     case 'cretry': if (!a) return; CMTS.delete(a.id); paintComments(a); return loadComments(a, true).then(() => paintComments(a));
+    case 'cdel': return a && t.dataset.k && openSheet('cdel', a.id + '|' + t.dataset.k);
+    case 'cdelok': return a && t.dataset.k && delComment(a, t.dataset.k, t);
+    case 'okey': return saveOwnerKey();
+    case 'okeyout': ls.del('jj.ok'); paintOwnerKey(); return toast('관리 키를 뺐어요');
     case 'unsay': return a && leaveSay(a);
     case 'send': return a && sendSay(a);
     case 'ext': location.href = extUrl(); return;

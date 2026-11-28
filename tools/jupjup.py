@@ -828,11 +828,32 @@ def cmd_app_build(args):
 COMMENT_URL = re.compile(r'^https://[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebasedatabase\.app|firebaseio\.com)$')
 
 
-def comment_rules(ns: str) -> str:
-    """파이어베이스 Realtime Database 규칙. 방 이름(ns) 아래 앱마다 새 댓글 쓰기만 된다(고치기·지우기 불가)."""
+OWNERFILE = ROOT / '.jupjup-owner'
+
+
+def owner_key() -> str:
+    """댓글 관리 키. 규칙과 만든 사람 폰에만 있고 카탈로그·깃에는 안 넣는다(.jupjup-owner, 깃에서 무시됨)."""
+    if OWNERFILE.exists():
+        k = OWNERFILE.read_text().strip()
+        if re.fullmatch(r'[\w-]{20,64}', k):
+            return k
+    abc = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+    k = ''.join(secrets.choice(abc) for _ in range(32))
+    OWNERFILE.write_text(k + '\n')
+    return k
+
+
+def comment_rules(ns: str, owner: str) -> str:
+    """파이어베이스 Realtime Database 규칙. 방 이름(ns) 아래 앱마다 새로 쓰기와 지우기만 된다(고치기 불가).
+    지우기는 같은 요청에서 _p/<앱>/<id>에 그 댓글의 지우기 키(_k, 올릴 때 함께 씀) 또는 관리 키(owner)를 써야 허락된다."""
     app = '$app.matches(/^[a-z0-9_-]+$/) && $app.length <= 40'
-    return json.dumps({'rules': {ns: {'$app': {'.read': app, '$id': {
-        '.write': '!data.exists() && newData.exists()',
+    room = f"root.child('{ns}')"
+    return json.dumps({'rules': {ns: {
+        '_k': {'$app': {'$id': {'.write': '!data.exists() && newData.isString() && newData.val().length >= 20 && newData.val().length <= 64'
+                                          f' && !{room}.child($app).child($id).exists() && newData.parent().parent().parent().child($app).child($id).exists()'}}},
+        '_p': {'$app': {'$id': {'.write': f"newData.isString() && (newData.val() === {room}.child('_k').child($app).child($id).val() || newData.val() === '{owner}')"}}},
+        '$app': {'.read': app, '$id': {
+        '.write': "(!data.exists() && newData.exists()) || (data.exists() && !newData.exists() && newData.parent().parent().child('_p').child($app).child($id).exists())",
         '.validate': app + " && newData.hasChildren(['n', 'm', 't'])",
         'n': {'.validate': 'newData.isString() && newData.val().length >= 1 && newData.val().length <= 20'},
         'm': {'.validate': 'newData.isString() && newData.val().length >= 1 && newData.val().length <= 500'},
@@ -867,7 +888,10 @@ def cmd_comments(args):
         st['comments'] = c
         save_cat(aes, cat, secret)
     if args.action == 'rules':
-        print(comment_rules(c['ns']))
+        print(comment_rules(c['ns'], owner_key()))
+        return
+    if args.action == 'owner':
+        print(owner_key())
         return
     print('댓글:', f"켜짐 ({c['url']})" if c.get('url') else '꺼짐 (comments url <주소> 로 켠다)')
 
@@ -970,7 +994,7 @@ def main():
     p.set_defaults(fn=cmd_store)
 
     p = sub.add_parser('comments', parents=[common], help='댓글 켜기·끄기, 파이어베이스 규칙 보기')
-    p.add_argument('action', nargs='?', default='status', choices=['status', 'url', 'off', 'rules'])
+    p.add_argument('action', nargs='?', default='status', choices=['status', 'url', 'off', 'rules', 'owner'])
     p.add_argument('value', nargs='?', help='url 일 때 파이어베이스 Realtime Database 주소')
     p.set_defaults(fn=cmd_comments)
 

@@ -2,3 +2,4 @@
 incoming/
 __pycache__/
 *.apk
+.jupjup-owner
